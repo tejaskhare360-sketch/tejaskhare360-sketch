@@ -29,7 +29,7 @@
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/contributions.svg"
+    src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/contributions.svg?v=984d501"
     alt="Tejas Khare's GitHub contributions mined as coal, iron, gold, and diamond in Minecraft"
     width="100%"
   >

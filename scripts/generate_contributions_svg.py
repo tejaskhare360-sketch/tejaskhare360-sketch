@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate a Minecraft grass-block SVG from a GitHub contribution calendar."""
+"""Generate a Minecraft mining-scene SVG from a GitHub contribution calendar."""
 
 import json
 import os
+import random
 import sys
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -34,23 +35,20 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 }
 """
 
-WIDTH = 960
-HEIGHT = 246
-CELL = 11
-STEP = 14
-GRID_X = 155
-GRID_Y = 94
-GRID_WEEKDAY_LABELS = {1: "M", 3: "W", 5: "F"}
+WIDTH = 880
+HEIGHT = 184
+CELL = 16
+GRID_X = 16
+GRID_Y = 38
 
-# Zero activity is rendered as stone. Active levels use brighter grass and
-# retain a small dirt edge so each square reads as a Minecraft block.
-BLOCK_COLORS = {
-    "NONE": {"body": "#3a454d", "top": "#68747a", "side": "#252d33"},
-    "FIRST_QUARTILE": {"body": "#2c7a3f", "top": "#72bd4b", "side": "#1a4e31"},
-    "SECOND_QUARTILE": {"body": "#3e9c45", "top": "#91d657", "side": "#226338"},
-    "THIRD_QUARTILE": {"body": "#68bb45", "top": "#b5e65c", "side": "#347a39"},
-    "FOURTH_QUARTILE": {"body": "#9bd94a", "top": "#d6f878", "side": "#4c963d"},
+# Contributions are mined as progressively rarer ores in the stone wall.
+ORE_COLORS = {
+    "FIRST_QUARTILE": {"name": "COAL", "shadow": "#282b2c", "body": "#454849", "spark": "#a6aaa5"},
+    "SECOND_QUARTILE": {"name": "IRON", "shadow": "#594b3d", "body": "#c4a783", "spark": "#f0d5ae"},
+    "THIRD_QUARTILE": {"name": "GOLD", "shadow": "#6b5224", "body": "#efc33c", "spark": "#fff19a"},
+    "FOURTH_QUARTILE": {"name": "DIAMOND", "shadow": "#14505a", "body": "#40c7d2", "spark": "#b8ffff"},
 }
+STONE_COLORS = ("#737775", "#797d7a", "#7f827f", "#858885")
 
 
 def api_get_calendar(start: date, end: date) -> dict:
@@ -98,92 +96,99 @@ def svg_text(x: int, y: int, value: str, *, size: int = 12, fill: str = "#d8e8d2
     )
 
 
-def block_svg(x: int, y: int, level: str, count: int, day: str) -> str:
-    colors = BLOCK_COLORS.get(level, BLOCK_COLORS["NONE"])
-    safe_day = escape(day)
-    label = f"{count} contributions on {safe_day}"
-    dirt = "#80502f" if level != "NONE" else colors["side"]
-    dirt_highlight = "#bc7a43" if level != "NONE" else "#505b62"
+def stone_block_svg(x: int, y: int, level: str, count: int, day: str) -> str:
+    label = f"{count} contributions on {day}"
+    seed = sum((index + 1) * ord(char) for index, char in enumerate(day))
+    rng = random.Random(seed)
+    stone = rng.choice(STONE_COLORS)
+    chunks = [
+        f'<g aria-label="{escape(label)}"><title>{escape(label)}</title>',
+        f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" fill="{stone}" stroke="#4c514e" stroke-width=".8"/>',
+        f'<path d="M{x + 1} {y + 1}H{x + CELL - 1}" stroke="#aeb2ac" stroke-opacity=".22"/>',
+        f'<path d="M{x + 1} {y + CELL - 1}H{x + CELL - 1}M{x + CELL - 1} {y + 1}V{y + CELL - 1}" stroke="#343a38" stroke-opacity=".55"/>',
+    ]
+
+    # Deterministic stone flecks keep the wall textured and the SVG stable.
+    for _ in range(4):
+        px = x + rng.randint(2, 13)
+        py = y + rng.randint(2, 13)
+        size = rng.choice((1, 2))
+        fleck = rng.choice(("#555a58", "#9a9d98", "#686d6a"))
+        chunks.append(f'<rect x="{px}" y="{py}" width="{size}" height="{size}" fill="{fleck}"/>')
+
+    ore = ORE_COLORS.get(level)
+    if ore:
+        cluster_positions = ((3, 3), (10, 9), (3, 11), (10, 3))
+        cluster_count = min(4, 1 + (count >= 4) + (count >= 10) + (count >= 20))
+        for ox, oy in cluster_positions[:cluster_count]:
+            chunks.extend([
+                f'<rect x="{x + ox}" y="{y + oy}" width="4" height="4" fill="{ore["shadow"]}"/>',
+                f'<rect x="{x + ox + 1}" y="{y + oy + 1}" width="2" height="2" fill="{ore["body"]}"/>',
+                f'<rect x="{x + ox + 1}" y="{y + oy + 1}" width="1" height="1" fill="{ore["spark"]}"/>',
+            ])
+
+    chunks.append("</g>")
+    return "".join(chunks)
+
+
+def ore_legend_item(x: int, y: int, level: str) -> str:
+    ore = ORE_COLORS[level]
     return (
-        f'<g aria-label="{escape(label)}">'
-        f'<title>{escape(label)}</title>'
-        f'<rect x="{x}" y="{y}" width="{CELL}" height="{CELL}" rx="1" fill="{colors["body"]}" stroke="#18231e" stroke-width="1"/>'
-        f'<path d="M{x + 1} {y + 1}H{x + CELL - 1}V{y + 3}H{x + 1}Z" fill="{colors["top"]}"/>'
-        f'<path d="M{x + 1} {y + 4}H{x + CELL - 1}V{y + CELL - 3}H{x + 1}Z" fill="{colors["body"]}"/>'
-        f'<path d="M{x + 1} {y + CELL - 3}H{x + CELL - 1}V{y + CELL - 1}H{x + 1}Z" fill="{dirt}"/>'
-        f'<path d="M{x + 1} {y + CELL - 3}H{x + CELL - 1}" stroke="{dirt_highlight}" stroke-width="1"/>'
-        f'<path d="M{x + 1} {y + 1}V{y + CELL - 1}" stroke="#ffffff" stroke-opacity=".13" stroke-width="1"/>'
-        f'</g>'
+        f'<g transform="translate({x} {y})" shape-rendering="crispEdges">'
+        f'<rect width="9" height="9" fill="#777b78" stroke="#343a38"/>'
+        f'<rect x="3" y="3" width="4" height="4" fill="{ore["shadow"]}"/>'
+        f'<rect x="4" y="4" width="2" height="2" fill="{ore["body"]}"/>'
+        f'<rect x="4" y="4" width="1" height="1" fill="{ore["spark"]}"/>'
+        f'</g>{svg_text(x + 13, y + 8, ore["name"], size=7, fill="#e2d7bf", weight=700)}'
     )
 
 
 def build_svg(calendar: dict, start: date, end: date) -> str:
     total = int(calendar.get("totalContributions", 0))
     weeks = calendar.get("weeks", [])
-    grid_width = max(0, len(weeks) * STEP - (STEP - CELL))
-    grid_height = 7 * STEP - (STEP - CELL)
-
     chunks = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title description">',
-        '<title id="title">Minecraft grass block contribution calendar</title>',
-        f'<desc id="description">{total} GitHub contributions from {start.isoformat()} through {end.isoformat()}, shown as Minecraft grass and stone blocks.</desc>',
+        '<title id="title">Minecraft underground contribution mine</title>',
+        f'<desc id="description">{total} GitHub contributions from {start.isoformat()} through {end.isoformat()}, mined as coal, iron, gold, and diamond ore in a Minecraft stone wall.</desc>',
         '<defs>',
-        '<linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1b2b2b"/><stop offset="1" stop-color="#111b20"/></linearGradient>',
-        '<linearGradient id="grass-edge" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8bd34c"/><stop offset=".38" stop-color="#4d9b42"/><stop offset=".39" stop-color="#83512f"/><stop offset="1" stop-color="#543321"/></linearGradient>',
+        '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38515a"/><stop offset="1" stop-color="#253834"/></linearGradient>',
         '</defs>',
-        '<rect width="960" height="246" rx="4" fill="#10171b"/>',
-        '<rect x="5" y="5" width="950" height="236" rx="2" fill="url(#sky)" stroke="#52624b" stroke-width="2"/>',
-        '<rect x="7" y="7" width="946" height="5" fill="url(#grass-edge)"/>',
-        '<path d="M18 17h7v2h-5v5h-2zm924 0h-7v2h5v5h2zM18 229h7v-2h-5v-5h-2zm924 0h-7v-2h5v-5h2z" fill="#7a9c63"/>',
-        # Pixel grass block emblem.
-        '<g transform="translate(28 26)" shape-rendering="crispEdges"><rect width="30" height="30" fill="#80502f" stroke="#121c19" stroke-width="2"/><rect width="30" height="10" fill="#58a844"/><rect y="2" width="30" height="3" fill="#a5df62"/><rect x="4" y="13" width="5" height="4" fill="#a86c3d"/><rect x="17" y="20" width="8" height="4" fill="#603a27"/><rect x="11" y="10" width="3" height="4" fill="#76bb4d"/></g>',
-        svg_text(70, 42, "CONTRIBUTION BIOME", size=19, fill="#d9f2b1", extra='letter-spacing="1.5"'),
-        svg_text(71, 60, f"{start.strftime('%b %d, %Y')} — {end.strftime('%b %d, %Y')}", size=10, fill="#8ca592", weight=500),
-        svg_text(925, 35, f"{total:,}", size=20, fill="#b9eb6d", extra='text-anchor="end"'),
-        svg_text(925, 52, "CONTRIBUTIONS", size=9, fill="#8ca592", weight=700, extra='text-anchor="end" letter-spacing="1"'),
-        svg_text(925, 69, "LAST 365 DAYS", size=8, fill="#5f796b", weight=600, extra='text-anchor="end" letter-spacing="1"'),
-        '<path d="M28 76H932" stroke="#35463d" stroke-width="1"/>',
+        '<rect width="880" height="184" fill="#513826"/>',
+        '<rect width="880" height="20" fill="url(#sky)"/>',
+        # A pixel sky, tiny torch, and grass tufts set the scene above ground.
+        '<g fill="#8ca19a" opacity=".48" shape-rendering="crispEdges"><rect x="195" y="5" width="24" height="3"/><rect x="201" y="2" width="13" height="3"/><rect x="540" y="7" width="31" height="3"/><rect x="548" y="4" width="16" height="3"/></g>',
+        '<g shape-rendering="crispEdges"><rect x="82" y="9" width="3" height="9" fill="#87542f"/><rect x="80" y="6" width="7" height="4" fill="#ffb52e"/><rect x="82" y="4" width="3" height="3" fill="#fff39a"/></g>',
+        '<g fill="#78b94b" shape-rendering="crispEdges"><rect x="135" y="14" width="2" height="4"/><rect x="132" y="12" width="2" height="5"/><rect x="139" y="11" width="2" height="6"/><rect x="308" y="14" width="2" height="4"/><rect x="305" y="11" width="2" height="6"/><rect x="312" y="12" width="2" height="5"/><rect x="455" y="14" width="2" height="4"/><rect x="452" y="11" width="2" height="6"/><rect x="459" y="12" width="2" height="5"/><rect x="650" y="14" width="2" height="4"/><rect x="647" y="11" width="2" height="6"/><rect x="654" y="12" width="2" height="5"/><rect x="775" y="14" width="2" height="4"/><rect x="772" y="11" width="2" height="6"/><rect x="779" y="12" width="2" height="5"/></g>',
+        svg_text(12, 13, "OVERWORLD", size=7, fill="#d5e4c9", weight=700, extra='letter-spacing=".7"'),
+        svg_text(868, 13, "LAST 365 DAYS", size=7, fill="#d5e4c9", weight=700, extra='text-anchor="end" letter-spacing=".7"'),
+        '<rect y="18" width="880" height="3" fill="#8acb4c"/><rect y="21" width="880" height="3" fill="#4d8d39"/><rect y="24" width="880" height="14" fill="#80502f"/>',
+        '<g fill="#a86d3d" opacity=".72" shape-rendering="crispEdges"><rect x="18" y="27" width="8" height="3"/><rect x="63" y="32" width="5" height="2"/><rect x="117" y="26" width="6" height="3"/><rect x="179" y="33" width="9" height="2"/><rect x="245" y="28" width="5" height="3"/><rect x="301" y="34" width="7" height="2"/><rect x="369" y="27" width="9" height="3"/><rect x="423" y="32" width="5" height="2"/><rect x="488" y="27" width="7" height="3"/><rect x="552" y="33" width="9" height="2"/><rect x="615" y="28" width="5" height="3"/><rect x="681" y="34" width="8" height="2"/><rect x="741" y="27" width="7" height="3"/><rect x="814" y="32" width="9" height="2"/></g>',
+        '<rect x="0" y="37" width="880" height="114" fill="#777b78"/>',
     ]
 
-    first_month = None
     for week_index, week in enumerate(weeks):
-        days = week.get("contributionDays", [])
-        for item in days:
-            day = date.fromisoformat(item["date"])
+        for item in week.get("contributionDays", []):
             weekday = int(item["weekday"])
-            x = GRID_X + week_index * STEP
-            y = GRID_Y + weekday * STEP
+            x = GRID_X + week_index * CELL
+            y = GRID_Y + weekday * CELL
             count = int(item.get("contributionCount", 0))
             level = item.get("contributionLevel", "NONE")
-            chunks.append(block_svg(x, y, level, count, item["date"]))
-
-            month_key = (day.year, day.month)
-            if day.day == 1 and month_key != first_month:
-                chunks.append(svg_text(x, GRID_Y - 10, day.strftime("%b").upper(), size=9, fill="#90aa96", weight=700))
-                first_month = month_key
-
-    # Sparse weekday labels keep the calendar easy to scan at profile width.
-    for weekday, label in GRID_WEEKDAY_LABELS.items():
-        y = GRID_Y + weekday * STEP + 8
-        chunks.append(svg_text(122, y, label, size=8, fill="#71877a", weight=700, extra='text-anchor="end"'))
+            chunks.append(stone_block_svg(x, y, level, count, item["date"]))
 
     chunks.extend([
-        f'<rect x="{GRID_X - 9}" y="{GRID_Y - 5}" width="{grid_width + 18}" height="{grid_height + 10}" fill="none" stroke="#2a3a33" stroke-width="1"/>',
-        '<path d="M28 202H932" stroke="#35463d" stroke-width="1"/>',
-        svg_text(30, 222, "A BLOCK FOR EVERY DAY IN YOUR WORLD", size=9, fill="#769080", weight=700, extra='letter-spacing=".7"'),
-        svg_text(654, 222, "LESS", size=8, fill="#8ca592", weight=700, extra='text-anchor="end"'),
-    ])
-
-    legend_x = 666
-    for index, level in enumerate(("NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE")):
-        chunks.append(block_svg(legend_x + index * 17, 212, level, 0, "legend"))
-    chunks.append(svg_text(762, 222, "MORE", size=8, fill="#8ca592", weight=700))
-    chunks.extend([
-        '<rect x="29" y="229" width="902" height="1" fill="#27362f"/>',
+        # Dirt border and compact ore key echo the reference image's HUD.
+        '<rect y="150" width="880" height="34" fill="#80502f"/>',
+        '<rect y="150" width="880" height="3" fill="#4d8d39"/>',
+        '<g fill="#a86d3d" opacity=".65" shape-rendering="crispEdges"><rect x="12" y="160" width="12" height="3"/><rect x="91" y="171" width="7" height="2"/><rect x="182" y="159" width="10" height="3"/><rect x="270" y="171" width="12" height="2"/><rect x="586" y="160" width="9" height="3"/><rect x="702" y="171" width="11" height="2"/><rect x="823" y="159" width="12" height="3"/></g>',
+        svg_text(12, 174, f"{total:,} CONTRIBUTIONS", size=9, fill="#fff0d0", weight=700, extra='letter-spacing=".5"'),
+        ore_legend_item(284, 161, "FIRST_QUARTILE"),
+        ore_legend_item(375, 161, "SECOND_QUARTILE"),
+        ore_legend_item(462, 161, "THIRD_QUARTILE"),
+        ore_legend_item(551, 161, "FOURTH_QUARTILE"),
+        svg_text(868, 174, f"{start.year} — {end.year}  /  OVERWORLD", size=7, fill="#e2d7bf", weight=700, extra='text-anchor="end"'),
         '</svg>',
     ])
     return "\n".join(chunks)
-
 
 def main() -> int:
     try:

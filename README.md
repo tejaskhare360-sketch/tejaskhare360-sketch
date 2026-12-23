@@ -30,7 +30,7 @@
 <p align="center">
   <img
     src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/contributions.svg"
-    alt="Tejas Khare's GitHub contributions shown as Minecraft grass and stone blocks"
+    alt="Tejas Khare's GitHub contributions mined as coal, iron, gold, and diamond in Minecraft"
     width="100%"
   >
 </p>

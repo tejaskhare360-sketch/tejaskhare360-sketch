@@ -24,13 +24,13 @@
 </p>
 
 <!-- ====================================== -->
-<!--       MINECRAFT CONTRIBUTION CHART     -->
+<!--   MINECRAFT BLOCK CONTRIBUTION GRAPH   -->
 <!-- ====================================== -->
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/output.png"
-    alt="Tejas Khare Minecraft Grass Contribution Graph"
+    src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/contributions.svg"
+    alt="Tejas Khare's GitHub contributions shown as Minecraft grass and stone blocks"
     width="100%"
   >
 </p>

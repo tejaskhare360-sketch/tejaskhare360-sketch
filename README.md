@@ -24,26 +24,20 @@
 </p>
 
 <!-- ====================================== -->
-<!--           MINECRAFT ANALYTICS          -->
+<!--       MINECRAFT CONTRIBUTION CHART     -->
 <!-- ====================================== -->
 
 <p align="center">
   <img
-    src="https://commit-craft.wjz-p.workers.dev/api/card/tejaskhare360-sketch.svg?quote=Locked+in"
-    alt="Tejas Khare Minecraft Player Passport"
-    width="500"
+    src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/output.png"
+    alt="Tejas Khare Minecraft Grass Contribution Graph"
+    width="100%"
   >
 </p>
 
-<p align="center">
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/commits.svg" alt="Commits Banner" width="130">
-  &nbsp;
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/repos.svg" alt="Repositories Banner" width="130">
-  &nbsp;
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/stars.svg" alt="Stars Banner" width="130">
-  &nbsp;
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/prs.svg" alt="Pull Requests Banner" width="130">
-</p>
+<!-- ====================================== -->
+<!--           MINECRAFT ANALYTICS          -->
+<!-- ====================================== -->
 
 <p align="center">
   <picture>
@@ -61,18 +55,6 @@
       width="560"
     >
   </picture>
-</p>
-
-<!-- ====================================== -->
-<!--       MINECRAFT CONTRIBUTION CHART     -->
-<!-- ====================================== -->
-
-<p align="center">
-  <img
-    src="https://commit-craft.wjz-p.workers.dev/api/map/tejaskhare360-sketch.svg"
-    alt="Tejas Khare Minecraft Contribution Map"
-    width="620"
-  >
 </p>
 
 <!-- ====================================== -->

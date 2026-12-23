@@ -27,22 +27,25 @@
 <!--           MINECRAFT ANALYTICS          -->
 <!-- ====================================== -->
 
-<p align="left">
+<p align="center">
   <img
     src="https://commit-craft.wjz-p.workers.dev/api/card/tejaskhare360-sketch.svg?quote=Locked+in"
     alt="Tejas Khare Minecraft Player Passport"
-    width="100%"
+    width="500"
   >
 </p>
 
 <p align="center">
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/commits.svg" alt="Commits Banner" width="24%">
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/repos.svg" alt="Repositories Banner" width="24%">
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/stars.svg" alt="Stars Banner" width="24%">
-  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/prs.svg" alt="Pull Requests Banner" width="24%">
+  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/commits.svg" alt="Commits Banner" width="130">
+  &nbsp;
+  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/repos.svg" alt="Repositories Banner" width="130">
+  &nbsp;
+  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/stars.svg" alt="Stars Banner" width="130">
+  &nbsp;
+  <img src="https://commit-craft.wjz-p.workers.dev/api/banner/tejaskhare360-sketch/prs.svg" alt="Pull Requests Banner" width="130">
 </p>
 
-<p align="left">
+<p align="center">
   <picture>
     <source
       media="(prefers-color-scheme: dark)"
@@ -55,7 +58,7 @@
     <img
       src="https://streak-stats.demolab.com/?user=tejaskhare360-sketch&hide_border=false&border_radius=0&background=C6C6C6&border=373737&ring=17DD62&fire=FFAA00&currStreakLabel=15803D&sideLabels=2B2B2B&currStreakNum=111111&sideNums=111111&dates=3F3F3F"
       alt="GitHub Contribution Streak"
-      width="100%"
+      width="560"
     >
   </picture>
 </p>
@@ -64,11 +67,11 @@
 <!--       MINECRAFT CONTRIBUTION CHART     -->
 <!-- ====================================== -->
 
-<p align="left">
+<p align="center">
   <img
     src="https://commit-craft.wjz-p.workers.dev/api/map/tejaskhare360-sketch.svg"
     alt="Tejas Khare Minecraft Contribution Map"
-    width="100%"
+    width="620"
   >
 </p>
 
@@ -111,14 +114,14 @@
 </p>
 
 <!-- PROJECTS:START -->
-<p align="left">
-  <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/opportunity-radar.svg" alt="opportunity-radar" width="100%"></a>
+<p align="center">
+  <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/opportunity-radar.svg" alt="opportunity-radar" width="48%"></a>
+  &nbsp;
+  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/PlantX.svg" alt="PlantX" width="48%"></a>
   <br><br>
-  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/PlantX.svg" alt="PlantX" width="100%"></a>
-  <br><br>
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/E-Waste-Sorting-System.svg" alt="E-Waste-Sorting-System" width="100%"></a>
-  <br><br>
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/E-Waste-Intelligence.svg" alt="E-Waste-Intelligence" width="100%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/E-Waste-Sorting-System.svg" alt="E-Waste-Sorting-System" width="48%"></a>
+  &nbsp;
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/E-Waste-Intelligence.svg" alt="E-Waste-Intelligence" width="48%"></a>
 </p>
 <!-- PROJECTS:END -->
 

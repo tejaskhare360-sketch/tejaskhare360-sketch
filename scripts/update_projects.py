@@ -46,16 +46,18 @@ def fetch_top_repos() -> list[dict]:
 
 
 def build_block(repos: list[dict]) -> str:
-    lines = [START_MARKER, '<p align="left">']
+    lines = [START_MARKER, '<p align="center">']
     for i, repo in enumerate(repos):
         name = repo["name"]
         owner = repo["owner"]["login"]
         html_url = repo["html_url"]
         card_url = f"https://commit-craft.wjz-p.workers.dev/api/repo/{owner}/{name}.svg"
         lines.append(
-            f'  <a href="{html_url}"><img src="{card_url}" alt="{name}" width="100%"></a>'
+            f'  <a href="{html_url}"><img src="{card_url}" alt="{name}" width="48%"></a>'
         )
-        if i < len(repos) - 1:
+        if i % 2 == 0 and i < len(repos) - 1:
+            lines.append("  &nbsp;")
+        elif i % 2 == 1 and i < len(repos) - 1:
             lines.append("  <br><br>")
     lines.append("</p>")
     lines.append(END_MARKER)

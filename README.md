@@ -29,8 +29,8 @@
 
 <p align="center">
   <img
-    src="https://raw.githubusercontent.com/tejaskhare360-sketch/tejaskhare360-sketch/refs/heads/output/contributions.svg?v=984d501"
-    alt="Tejas Khare's GitHub contributions mined as coal, iron, gold, and diamond in Minecraft"
+    src="https://github.com/tejaskhare360-sketch/tejaskhare360-sketch/blob/gh-miner/contributions.png?raw=true"
+    alt="Tejas Khare's GitHub contribution graph in Minecraft style"
     width="100%"
   >
 </p>

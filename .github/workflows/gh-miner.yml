@@ -1,4 +1,4 @@
-name: Generate Minecraft Contribution Graph
+name: Generate Minecraft Contribution Map
 
 on:
   push:
@@ -11,23 +11,36 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: minecraft-contribution-map
+  cancel-in-progress: false
+
 jobs:
   generate-and-publish:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Generate Minecraft contribution graph
-        id: generate
-        uses: nrysk/gh-miner@v1.0.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          github_login: tejaskhare360-sketch
+      - name: Check out profile repository
+        uses: actions/checkout@v4
 
-      - name: Publish image to gh-miner branch
-        uses: crazy-max/ghaction-github-pages@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          target_branch: gh-miner
-          build_dir: ${{ steps.generate.outputs.output_dir }}
-          commit_message: "Generate Minecraft contribution image"
+          python-version: '3.12'
+
+      - name: Fetch GitHub contribution calendar and render SVG
+        run: python3 scripts/generate_contribution_map.py
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USERNAME: tejaskhare360-sketch
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Publish only the contribution map
+        run: |
+          if [ -z "$(git status --porcelain -- README.md img/contribution-map.svg)" ]; then
+            echo "Contribution map is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md img/contribution-map.svg
+          git commit -m "chore: refresh Minecraft contribution map"
+          git push

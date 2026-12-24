@@ -29,7 +29,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-map.svg?rev=f19dafe41e76"
+    src="./img/contribution-map.svg?rev=fcac1d8edb00"
     alt="Tejas Khare's Minecraft contribution map"
     width="100%"
   >

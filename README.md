@@ -29,7 +29,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-map.svg?rev=124dbd655bb2"
+    src="./img/contribution-map.svg?rev=18f5ea34dd3a"
     alt="Tejas Khare's Minecraft contribution map"
     width="100%"
   >
@@ -37,7 +37,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-radar.svg?rev=a0664ef56d4f"
+    src="./img/contribution-radar.svg?rev=da20f8507a51"
     alt="Tejas Khare's GitHub activity radar: 52-week commits, issues, pull requests, and reviews, plus total owned repositories"
     width="100%"
   >

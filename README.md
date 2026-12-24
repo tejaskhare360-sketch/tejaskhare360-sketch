@@ -73,7 +73,7 @@
 
 <!-- TECH-STACK:START -->
 <p align="left">
-  <img src="https://skillicons.dev/icons?i=ts,py,js,css,cpp,kotlin,html,c,bash,git,github,arduino,vscode&amp;theme=light" alt="Tech Stack: TS, PY, JS, Css, Cpp, Kotlin, Html, C, Bash, Git, Github, Arduino, Vscode">
+  <img src="https://skillicons.dev/icons?i=ts,py,js,css,cpp,kotlin,html,c,bash,nodejs,react,vite,tailwind,fastapi,tensorflow,opencv,express,firebase,flask,postgres,nextjs,git,github,arduino,vscode&amp;theme=light" alt="Tech Stack: TS, PY, JS, Css, Cpp, Kotlin, Html, C, Bash, Nodejs, React, Vite, Tailwind, Fastapi, Tensorflow, Opencv, Express, Firebase, Flask, Postgres, Nextjs, Git, Github, Arduino, Vscode">
 </p>
 <!-- TECH-STACK:END -->
 

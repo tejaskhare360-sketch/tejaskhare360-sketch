@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       projects_only:
-        description: Refresh only the Minecraft project cards
+        description: Refresh the project cards and latest quest
         required: false
         default: false
         type: boolean
@@ -44,11 +44,11 @@ jobs:
 
       - name: Commit changes if updated
         run: |
-          if [ -n "$(git status --porcelain -- README.md img/projects/ img/tech-stack.svg)" ]; then
+          if [ -n "$(git status --porcelain -- README.md img/projects/ img/tech-stack.svg img/latest-quest.svg)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add README.md img/projects/ img/tech-stack.svg
-            git commit -m "chore: auto-update tech stack and projects"
+            git add README.md img/projects/ img/tech-stack.svg img/latest-quest.svg
+            git commit -m "chore: auto-update profile quest, stack, and projects"
             git push
           else
             echo "No README changes to commit."

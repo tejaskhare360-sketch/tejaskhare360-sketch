@@ -29,7 +29,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-map.svg?rev=25d689df3e09"
+    src="./img/contribution-map.svg?rev=1959cb33090c"
     alt="Tejas Khare's Minecraft contribution map"
     width="100%"
   >
@@ -74,6 +74,12 @@
   <img src="./img/tech-stack.svg?rev=b4708032026d" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Shell, Node.js, React, Vite, Tailwind CSS, Arduino, FastAPI, Express, OpenCV, TensorFlow, Flask, PostgreSQL" width="100%">
 </p>
 <!-- TECH-STACK:END -->
+
+<!-- LATEST-QUEST:START -->
+<p align="center">
+  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/latest-quest.svg?rev=74ec579bfc60" alt="Latest quest, most recently pushed public repository: PlantX; Kotlin; 0 stars; 0 forks; 0 open issues." width="100%"></a>
+</p>
+<!-- LATEST-QUEST:END -->
 
 <!-- ====================================== -->
 <!--            FEATURED PROJECTS           -->

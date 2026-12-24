@@ -393,6 +393,40 @@ def block_column(row: dict) -> str:
     return "".join(parts)
 
 
+def legend_voxel_stack(cx: int, base_y: int, blocks: int) -> str:
+    half_width = 7
+    half_depth = 3
+    block_height = 5
+    top_y = base_y - blocks * block_height
+    parts = ['<g stroke="#31532e" stroke-width="0.65" shape-rendering="crispEdges">']
+    for layer in range(blocks):
+        y = top_y + layer * block_height
+        material = "grass-side" if layer == 0 else "dirt" if layer == 1 else "stone"
+        left = [
+            (cx - half_width, y),
+            (cx, y + half_depth),
+            (cx, y + half_depth + block_height),
+            (cx - half_width, y + block_height),
+        ]
+        right = [
+            (cx, y + half_depth),
+            (cx + half_width, y),
+            (cx + half_width, y + block_height),
+            (cx, y + half_depth + block_height),
+        ]
+        parts.append(f'<polygon points="{polygon(left)}" fill="url(#{material})"/>')
+        parts.append(f'<polygon points="{polygon(right)}" fill="url(#{material})"/>')
+    cap = [
+        (cx, top_y - half_depth),
+        (cx + half_width, top_y),
+        (cx, top_y + half_depth),
+        (cx - half_width, top_y),
+    ]
+    parts.append(f'<polygon points="{polygon(cap)}" fill="url(#grass-top)"/>')
+    parts.append('</g>')
+    return "".join(parts)
+
+
 def static_column(cx: int, top_y: int, blocks: int, side: str, top: str) -> str:
     parts = []
     for layer in range(blocks):
@@ -497,7 +531,7 @@ def render_svg(rows: list[dict], start: date, end: date, today: date, total: int
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="720" viewBox="0 0 1320 720" role="img" aria-labelledby="title description">',
         '<title id="title">Minecraft Overworld GitHub Contribution Map</title>',
-        f'<desc id="description">A 52 week by 7 day isometric plains biome spanning {start.isoformat()} through {end.isoformat()}, with contribution data through {today.isoformat()}. The map contains {total} contributions. Each voxel title contains its exact date and contribution count. It uses original 16 by 16 pixel patterns and is not an official Minecraft product.</desc>',
+        f'<desc id="description">A 52 week by 7 day isometric plains biome spanning {start.isoformat()} through {end.isoformat()}, with contribution data through {today.isoformat()}. The map contains {total} contributions. Each voxel title contains its exact date and contribution count. Voxel height groups are 0, 1, 2 to 3, 4 to 7, 8 to 15, and 16 or more contributions per day. It uses original 16 by 16 pixel patterns and is not an official Minecraft product.</desc>',
         '<defs>',
         '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="68%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>',
         patterns,
@@ -518,22 +552,17 @@ def render_svg(rows: list[dict], start: date, end: date, today: date, total: int
         parts.append(block_column(row))
     parts.append('</g>')
 
-    legend_y = 690
-    legend_x = 38
-    legend = (("0", "#6ba944"), ("1", "#77b94a"), ("2–3", "#84c552"),
-              ("4–7", "#92d35b"), ("8–15", "#a4df68"), ("16+", "#b6e775"))
-    parts.append('<g font-family="monospace" font-size="10" fill="#254b34">')
-    parts.append(f'<text x="{legend_x}" y="{legend_y}">HEIGHT BY CONTRIBUTIONS</text>')
-    cursor = 252
-    for label, color in legend:
-        diamond = [(cursor, legend_y - 7), (cursor + 9, legend_y - 2),
-                   (cursor, legend_y + 3), (cursor - 9, legend_y - 2)]
-        parts.append(
-            f'<polygon points="{polygon(diamond)}" fill="{color}" stroke="#31532e" stroke-width="0.7"/>'
-        )
-        parts.append(f'<text x="{cursor + 14}" y="{legend_y + 1}">{label}</text>')
-        cursor += 72
-    parts.append('<text x="1280" y="691" text-anchor="end">HOVER A BLOCK FOR DATE + COUNT</text>')
+    legend_y = 704
+    legend = ("0", "1", "2–3", "4–7", "8–15", "16+")
+    parts.append('<g font-family="monospace" font-size="13" fill="#254b34">')
+    parts.append(f'<text x="38" y="{legend_y}">BLOCK HEIGHT = CONTRIBUTIONS PER DAY</text>')
+    for level, label in enumerate(legend, start=1):
+        cursor = 350 + (level - 1) * 92
+        parts.append(legend_voxel_stack(cursor, 696, level))
+        parts.append(f'<text x="{cursor + 14}" y="{legend_y}">{label}</text>')
+    parts.append(
+        f'<text x="1280" y="{legend_y}" text-anchor="end">ONE COLUMN = ONE DAY · HOVER FOR DATE + COUNT</text>'
+    )
     parts.append('</g></svg>')
     return "".join(parts)
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="270" viewBox="0 0 1120 270" role="img" aria-labelledby="quest-title quest-description">
+  <title id="quest-title">Latest GitHub quest: tejaskhare360-sketch / PlantX</title>
+  <desc id="quest-description">The most recently pushed public repository is tejaskhare360-sketch / PlantX. Primary language: Kotlin. Last pushed 2026-12-23. 0 stars, 0 forks, and 0 open issues.</desc>
+  <defs>
+    <linearGradient id="quest-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="70%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>
+    <pattern id="quest-grass" patternUnits="userSpaceOnUse" width="16" height="16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#6eae3e"/><rect x="1" y="2" width="4" height="3" fill="#84c94a"/><rect x="9" y="1" width="3" height="4" fill="#579334"/><rect x="6" y="9" width="3" height="3" fill="#477f2d"/><rect x="12" y="11" width="3" height="4" fill="#a0df5d"/></pattern>
+    <pattern id="quest-dirt" patternUnits="userSpaceOnUse" width="16" height="16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#8b5732"/><rect x="2" y="3" width="3" height="2" fill="#a56a37"/><rect x="10" y="1" width="4" height="3" fill="#71472c"/><rect x="7" y="9" width="3" height="3" fill="#bd8044"/></pattern>
+  </defs>
+  <rect width="1120" height="270" rx="10" fill="url(#quest-sky)"/>
+  <path d="M0 185 L130 160 L260 182 L390 148 L520 180 L650 151 L790 183 L920 149 L1040 177 L1120 155 L1120 270 L0 270Z" fill="#8dcc70" opacity="0.42"/>
+  <rect x="8" y="8" width="1104" height="254" rx="7" fill="#e9f3d7" fill-opacity="0.94" stroke="#5b4431" stroke-width="7" shape-rendering="crispEdges"/>
+  <rect x="17" y="17" width="1086" height="236" rx="4" fill="none" stroke="#f0d59b" stroke-width="2" shape-rendering="crispEdges"/>
+  <rect x="18" y="18" width="1084" height="9" fill="url(#quest-grass)" shape-rendering="crispEdges"/>
+  <g shape-rendering="crispEdges"><polygon points="44,55 58,48 72,55 58,62" fill="url(#quest-grass)" stroke="#31532e"/><polygon points="44,55 58,62 58,78 44,71" fill="url(#quest-grass)" stroke="#30482d"/><polygon points="58,62 72,55 72,71 58,78" fill="url(#quest-dirt)" stroke="#263b2a"/></g>
+  <g font-family="monospace" fill="#183b2c"><text x="88" y="66" font-size="20" font-weight="bold" letter-spacing="1">LATEST QUEST</text><text x="1075" y="64" text-anchor="end" font-size="13" font-weight="bold" fill="#315843">MOST RECENT PUSH · 2026-12-23</text></g>
+  <text x="42" y="106" font-family="monospace" font-size="22" font-weight="bold" fill="#183b2c"><title>tejaskhare360-sketch / PlantX</title>tejaskhare360-sketch / PlantX</text>
+  <text x="42" y="126" font-family="monospace" font-size="15" fill="#315843">No description provided.</text>
+  <rect x="28" y="176" width="1064" height="66" fill="#17241e" stroke="#5b4431" stroke-width="4" shape-rendering="crispEdges"/>
+  <rect x="32" y="180" width="1056" height="6" fill="url(#quest-grass)" shape-rendering="crispEdges"/>
+  <rect x="32" y="234" width="1056" height="4" fill="url(#quest-dirt)" shape-rendering="crispEdges"/>
+  <circle cx="53" cy="211" r="7" fill="#a97bff" stroke="#e9f3d7" stroke-width="2"/>
+  <g font-family="monospace" font-size="17" font-weight="bold" fill="#e9f3d7"><text x="72" y="217">Kotlin</text><text x="392" y="217">STARS 0</text><text x="605" y="217">FORKS 0</text><text x="820" y="217">OPEN ISSUES 0</text></g>
+</svg>

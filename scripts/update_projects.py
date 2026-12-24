@@ -11,16 +11,20 @@ import re
 import sys
 import textwrap
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 USERNAME = os.environ.get("GITHUB_USERNAME", "tejaskhare360-sketch")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 README_PATH = Path("README.md")
 CARD_DIR = Path("img/projects")
+LATEST_QUEST_PATH = Path("img/latest-quest.svg")
 MAX_REPOS = int(os.environ.get("MAX_REPOS", "4"))
 
 START_MARKER = "<!-- PROJECTS:START -->"
 END_MARKER = "<!-- PROJECTS:END -->"
+QUEST_START_MARKER = "<!-- LATEST-QUEST:START -->"
+QUEST_END_MARKER = "<!-- LATEST-QUEST:END -->"
 
 LANGUAGE_COLORS = {
     "Bash": "#89e051",
@@ -48,19 +52,29 @@ def api_get(url: str):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def fetch_top_repos() -> list[dict]:
+def fetch_eligible_repos() -> list[dict]:
     repos = api_get(f"https://api.github.com/users/{USERNAME}/repos?per_page=100&sort=updated")
-    eligible = [
+    return [
         repo for repo in repos
         if not repo.get("fork")
         and not repo.get("archived")
         and repo.get("name", "").lower() != USERNAME.lower()
     ]
+
+
+def fetch_top_repos(eligible: list[dict]) -> list[dict]:
     eligible.sort(
         key=lambda repo: (repo.get("stargazers_count", 0), repo.get("pushed_at", "")),
         reverse=True,
     )
     return eligible[:MAX_REPOS]
+
+
+def latest_pushed_repo(repos: list[dict]) -> dict:
+    pushed = [repo for repo in repos if repo.get("pushed_at")]
+    if not pushed:
+        raise RuntimeError("No public, non-fork repository has a push timestamp")
+    return max(pushed, key=lambda repo: repo["pushed_at"])
 
 
 def safe_slug(value: str) -> str:
@@ -178,6 +192,62 @@ def render_cards(repos: list[dict]) -> dict[str, str]:
     return digests
 
 
+def latest_quest_svg(repo: dict) -> str:
+    owner = repo.get("owner", {}).get("login", USERNAME)
+    full_name = f"{owner} / {repo['name']}"
+    display_name = textwrap.shorten(full_name, width=62, placeholder="…")
+    description = description_lines(repo.get("description"))
+    safe_description = "".join(
+        f'<text x="42" y="{126 + index * 24}" font-family="monospace" font-size="15" fill="#315843">{html.escape(line)}</text>'
+        for index, line in enumerate(description)
+    )
+    language = repo.get("language") or "Unspecified"
+    language_color = LANGUAGE_COLORS.get(language, "#8dcc70")
+    pushed_at = repo.get("pushed_at", "")
+    pushed_date = "RECENT PUSH"
+    if pushed_at:
+        try:
+            pushed_date = datetime.fromisoformat(pushed_at.replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    stars = int(repo.get("stargazers_count", 0))
+    forks = int(repo.get("forks_count", 0))
+    issues = int(repo.get("open_issues_count", 0))
+    title = html.escape(full_name)
+    return f'''<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="270" viewBox="0 0 1120 270" role="img" aria-labelledby="quest-title quest-description">
+  <title id="quest-title">Latest GitHub quest: {title}</title>
+  <desc id="quest-description">The most recently pushed public repository is {title}. Primary language: {html.escape(language)}. Last pushed {pushed_date}. {stars} stars, {forks} forks, and {issues} open issues.</desc>
+  <defs>
+    <linearGradient id="quest-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="70%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>
+    <pattern id="quest-grass" patternUnits="userSpaceOnUse" width="16" height="16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#6eae3e"/><rect x="1" y="2" width="4" height="3" fill="#84c94a"/><rect x="9" y="1" width="3" height="4" fill="#579334"/><rect x="6" y="9" width="3" height="3" fill="#477f2d"/><rect x="12" y="11" width="3" height="4" fill="#a0df5d"/></pattern>
+    <pattern id="quest-dirt" patternUnits="userSpaceOnUse" width="16" height="16" shape-rendering="crispEdges"><rect width="16" height="16" fill="#8b5732"/><rect x="2" y="3" width="3" height="2" fill="#a56a37"/><rect x="10" y="1" width="4" height="3" fill="#71472c"/><rect x="7" y="9" width="3" height="3" fill="#bd8044"/></pattern>
+  </defs>
+  <rect width="1120" height="270" rx="10" fill="url(#quest-sky)"/>
+  <path d="M0 185 L130 160 L260 182 L390 148 L520 180 L650 151 L790 183 L920 149 L1040 177 L1120 155 L1120 270 L0 270Z" fill="#8dcc70" opacity="0.42"/>
+  <rect x="8" y="8" width="1104" height="254" rx="7" fill="#e9f3d7" fill-opacity="0.94" stroke="#5b4431" stroke-width="7" shape-rendering="crispEdges"/>
+  <rect x="17" y="17" width="1086" height="236" rx="4" fill="none" stroke="#f0d59b" stroke-width="2" shape-rendering="crispEdges"/>
+  <rect x="18" y="18" width="1084" height="9" fill="url(#quest-grass)" shape-rendering="crispEdges"/>
+  <g shape-rendering="crispEdges"><polygon points="44,55 58,48 72,55 58,62" fill="url(#quest-grass)" stroke="#31532e"/><polygon points="44,55 58,62 58,78 44,71" fill="url(#quest-grass)" stroke="#30482d"/><polygon points="58,62 72,55 72,71 58,78" fill="url(#quest-dirt)" stroke="#263b2a"/></g>
+  <g font-family="monospace" fill="#183b2c"><text x="88" y="66" font-size="20" font-weight="bold" letter-spacing="1">LATEST QUEST</text><text x="1075" y="64" text-anchor="end" font-size="13" font-weight="bold" fill="#315843">MOST RECENT PUSH · {pushed_date}</text></g>
+  <text x="42" y="106" font-family="monospace" font-size="22" font-weight="bold" fill="#183b2c"><title>{title}</title>{html.escape(display_name)}</text>
+  {safe_description}
+  <rect x="28" y="176" width="1064" height="66" fill="#17241e" stroke="#5b4431" stroke-width="4" shape-rendering="crispEdges"/>
+  <rect x="32" y="180" width="1056" height="6" fill="url(#quest-grass)" shape-rendering="crispEdges"/>
+  <rect x="32" y="234" width="1056" height="4" fill="url(#quest-dirt)" shape-rendering="crispEdges"/>
+  <circle cx="53" cy="211" r="7" fill="{language_color}" stroke="#e9f3d7" stroke-width="2"/>
+  <g font-family="monospace" font-size="17" font-weight="bold" fill="#e9f3d7"><text x="72" y="217">{html.escape(language)}</text><text x="392" y="217">STARS {stars:,}</text><text x="605" y="217">FORKS {forks:,}</text><text x="820" y="217">OPEN ISSUES {issues:,}</text></g>
+</svg>
+'''
+
+
+def render_latest_quest(repo: dict) -> str:
+    svg = latest_quest_svg(repo)
+    LATEST_QUEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+    LATEST_QUEST_PATH.write_text(svg, encoding="utf-8")
+    return hashlib.sha256(svg.encode("utf-8")).hexdigest()[:12]
+
+
 def build_block(repos: list[dict], digests: dict[str, str]) -> str:
     lines = [START_MARKER, '<p align="center">']
     for index, repo in enumerate(repos):
@@ -203,31 +273,57 @@ def build_block(repos: list[dict], digests: dict[str, str]) -> str:
     return "\n".join(lines)
 
 
+def build_latest_quest_block(repo: dict, digest: str) -> str:
+    alt = html.escape(
+        f"Latest quest, most recently pushed public repository: {repo['name']}; "
+        f"{repo.get('language') or 'Unspecified'}; {repo.get('stargazers_count', 0)} stars; "
+        f"{repo.get('forks_count', 0)} forks; {repo.get('open_issues_count', 0)} open issues."
+    )
+    return "\n".join([
+        QUEST_START_MARKER,
+        '<p align="center">',
+        f'  <a href="{html.escape(repo["html_url"], quote=True)}"><img src="./img/latest-quest.svg?rev={digest}" alt="{alt}" width="100%"></a>',
+        '</p>',
+        QUEST_END_MARKER,
+    ])
+
+
 def main() -> int:
     if not README_PATH.exists():
         print("README.md not found", file=sys.stderr)
         return 1
 
-    repos = fetch_top_repos()
+    eligible = fetch_eligible_repos()
+    if not eligible:
+        print("No eligible public repositories were found", file=sys.stderr)
+        return 1
+    latest_repo = latest_pushed_repo(eligible)
+    repos = fetch_top_repos(eligible.copy())
     print(f"Selected projects: {', '.join(repo['name'] for repo in repos)}")
     digests = render_cards(repos)
+    quest_digest = render_latest_quest(latest_repo)
 
     content = README_PATH.read_text(encoding="utf-8")
-    pattern = re.compile(
+    projects_pattern = re.compile(
         re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
         re.DOTALL,
     )
-    if not pattern.search(content):
+    quest_pattern = re.compile(
+        re.escape(QUEST_START_MARKER) + r".*?" + re.escape(QUEST_END_MARKER),
+        re.DOTALL,
+    )
+    if not projects_pattern.search(content) or not quest_pattern.search(content):
         print("Projects markers not found in README.md", file=sys.stderr)
         return 1
 
-    updated = pattern.sub(build_block(repos, digests), content)
+    updated = projects_pattern.sub(build_block(repos, digests), content)
+    updated = quest_pattern.sub(build_latest_quest_block(latest_repo, quest_digest), updated)
     if updated == content:
         print("README.md project cards are already current.")
         return 0
 
     README_PATH.write_text(updated, encoding="utf-8")
-    print("Updated README.md with Overworld project cards.")
+    print(f"Updated Overworld project cards and latest quest: {latest_repo['name']}.")
     return 0
 
 

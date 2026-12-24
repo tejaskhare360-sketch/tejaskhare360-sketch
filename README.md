@@ -73,11 +73,7 @@
 
 <!-- TECH-STACK:START -->
 <p align="left">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=ts,python,js,css,cpp,kotlin,html,c,bash,git,github,arduino,vscode&theme=dark">
-    <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i=ts,python,js,css,cpp,kotlin,html,c,bash,git,github,arduino,vscode&theme=light">
-    <img src="https://skillicons.dev/icons?i=ts,python,js,css,cpp,kotlin,html,c,bash,git,github,arduino,vscode&theme=light" alt="Tech Stack: TS, Python, JS, Css, Cpp, Kotlin, Html, C, Bash, Git, Github, Arduino, Vscode">
-  </picture>
+  <img src="https://skillicons.dev/icons?i=ts,py,js,css,cpp,kotlin,html,c,bash,git,github,arduino,vscode&amp;theme=light" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Bash, Git, GitHub, Arduino, VS Code">
 </p>
 <!-- TECH-STACK:END -->
 

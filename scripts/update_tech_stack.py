@@ -18,8 +18,8 @@ END_MARKER = "<!-- TECH-STACK:END -->"
 
 # Map GitHub language names -> valid skillicons.dev IDs
 LANG_TO_SKILLICON = {
-    "Python": "python",
-    "Jupyter Notebook": "python",
+    "Python": "py",
+    "Jupyter Notebook": "py",
     "JavaScript": "js",
     "TypeScript": "ts",
     "Kotlin": "kotlin",
@@ -38,23 +38,33 @@ LANG_TO_SKILLICON = {
     "PHP": "php",
     "Ruby": "ruby",
     "Shell": "bash",
+    "PowerShell": "powershell",
     "Dockerfile": "docker",
     "Vue": "vue",
     "Svelte": "svelte",
     "R": "r",
     "Lua": "lua",
     "Arduino": "arduino",
-    "SQL": "mysql",
     "CMake": "cmake",
     "Solidity": "solidity",
     "Elixir": "elixir",
     "Haskell": "haskell",
     "Scala": "scala",
     "MATLAB": "matlab",
+    "Clojure": "clojure",
+    "Perl": "perl",
+    "Fortran": "fortran",
+    "Nix": "nix",
+    "Zig": "zig",
+    "F#": "dotnet",
+    "Visual Basic": "dotnet",
 }
 
-# Core tools not detected via GitHub repo language bytes
-ALWAYS_INCLUDE_TOOLS = ["git", "github", "arduino", "vscode"]
+# Keep the existing profile stack while adding languages found in new repositories.
+BASELINE_ICONS = [
+    "ts", "py", "js", "css", "cpp", "kotlin", "html", "c", "bash",
+    "git", "github", "arduino", "vscode",
+]
 
 
 def api_get(url: str):
@@ -69,11 +79,25 @@ def api_get(url: str):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def iter_repositories():
+    page = 1
+    while True:
+        repos = api_get(
+            f"https://api.github.com/users/{USERNAME}/repos"
+            f"?per_page=100&sort=updated&page={page}"
+        )
+        if not isinstance(repos, list):
+            raise ValueError("GitHub returned an unexpected repositories response")
+        yield from repos
+        if len(repos) < 100:
+            break
+        page += 1
+
+
 def fetch_sorted_icons() -> list[str]:
-    repos = api_get(f"https://api.github.com/users/{USERNAME}/repos?per_page=100&sort=updated")
     byte_totals: Counter[str] = Counter()
 
-    for repo in repos:
+    for repo in iter_repositories():
         if repo.get("fork"):
             continue
         langs_url = repo.get("languages_url")
@@ -91,11 +115,8 @@ def fetch_sorted_icons() -> list[str]:
             if icon:
                 byte_totals[icon] += 1
 
-    icons = [icon for icon, _ in byte_totals.most_common()]
-    for tool in ALWAYS_INCLUDE_TOOLS:
-        if tool not in icons:
-            icons.append(tool)
-    return icons
+    detected = [icon for icon, _ in byte_totals.most_common()]
+    return list(dict.fromkeys([*detected, *BASELINE_ICONS]))
 
 
 def build_block(icons: list[str]) -> str:
@@ -104,11 +125,7 @@ def build_block(icons: list[str]) -> str:
     return (
         f"{START_MARKER}\n"
         f'<p align="left">\n'
-        f"  <picture>\n"
-        f'    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i={joined}&theme=dark">\n'
-        f'    <source media="(prefers-color-scheme: light)" srcset="https://skillicons.dev/icons?i={joined}&theme=light">\n'
-        f'    <img src="https://skillicons.dev/icons?i={joined}&theme=light" alt="Tech Stack: {alt}">\n'
-        f"  </picture>\n"
+        f'  <img src="https://skillicons.dev/icons?i={joined}&amp;theme=light" alt="Tech Stack: {alt}">\n'
         f"</p>\n"
         f"{END_MARKER}"
     )

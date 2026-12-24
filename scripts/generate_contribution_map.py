@@ -142,26 +142,26 @@ def noise(x: int, y: int, seed: int = 0) -> int:
 
 def grass_color(value: int) -> str:
     if value < 13:
-        return "#477f31"
+        return "#477f2d"
     if value < 34:
-        return "#57963a"
+        return "#579334"
     if value < 73:
-        return "#68aa43"
+        return "#6eae3e"
     if value < 91:
-        return "#79bd4e"
-    return "#91cf60"
+        return "#84c94a"
+    return "#a0df5d"
 
 
 def dirt_color(value: int) -> str:
     if value < 15:
-        return "#553a2d"
+        return "#57382a"
     if value < 39:
-        return "#6a4632"
+        return "#71472c"
     if value < 77:
-        return "#80553a"
+        return "#8b5732"
     if value < 94:
-        return "#956443"
-    return "#a8754a"
+        return "#a56a37"
+    return "#bd8044"
 
 
 def stone_color(value: int) -> str:
@@ -182,7 +182,10 @@ def texture_grid(name: str) -> list[list[str]]:
     for y in range(16):
         row = []
         for x in range(16):
-            value = noise(x, y, seed)
+            # Group neighboring pixels into small flecks so each 16×16 texture
+            # still reads as pixel art when the complete SVG is scaled in GitHub.
+            texture_scale = 3 if name in {"grass-top", "grass-side", "leaves"} else 2
+            value = noise(x // texture_scale, y // texture_scale, seed)
             if name == "grass-top":
                 color = grass_color(value)
             elif name == "grass-side":
@@ -352,9 +355,9 @@ def block_column(row: dict) -> str:
         'stroke-opacity="0.43" stroke-width="0.8"/>'
     )
 
-    if count == 0 and (week * 19 + weekday * 31) % 47 == 0:
+    if count == 0 and (week * 19 + weekday * 31) % 19 == 0:
         fx, fy = cx + 4, top_y - 5
-        flower = "#f4e68b" if (week + weekday) % 2 else "#e98eae"
+        flower = ("#f4e68b", "#e98eae", "#bd9be8")[(week + weekday) % 3]
         parts.extend(
             [
                 f'<rect x="{fx}" y="{fy}" width="2" height="7" fill="#477d39"/>',
@@ -406,6 +409,10 @@ def month_labels(start: date) -> str:
     previous = None
     for week in range(WEEK_COUNT):
         week_date = start + timedelta(days=week * DAY_COUNT)
+        # A 52-week window can begin with only a few days of its first month.
+        # Skip that short label so it cannot collide with the next month.
+        if week == 0 and week_date.day >= 22:
+            continue
         key = (week_date.year, week_date.month)
         if key == previous:
             continue
@@ -440,13 +447,20 @@ def background_and_tree() -> str:
         '</g>',
     ]
 
-    # Original voxel tree decoration, kept outside the contribution cells.
+    # Original voxel tree decoration on a grass plinth outside the calendar.
     tree_x = 1190
-    tree_y = 475
-    parts.append(static_column(tree_x, tree_y, 3, "wood", "wood-top"))
-    leaf_cubes = [(-16, -65), (0, -78), (16, -65), (-32, -49), (-16, -45), (0, -49), (16, -45), (32, -49), (0, -30)]
+    ground_y = 590
+    trunk_y = 510
+    parts.append(static_column(tree_x, ground_y, 2, "grass-side", "grass-top"))
+    parts.append(static_column(tree_x, trunk_y, 5, "wood", "wood-top"))
+    leaf_cubes = [
+        (-32, -48), (-16, -62), (0, -68), (16, -62), (32, -48),
+        (-48, -32), (-32, -30), (-16, -34), (0, -38), (16, -34),
+        (32, -30), (48, -32), (-32, -12), (-16, -14), (0, -18),
+        (16, -14), (32, -12),
+    ]
     for dx, dy in leaf_cubes:
-        parts.append(static_column(tree_x + dx, tree_y + dy, 1, "leaves", "leaves"))
+        parts.append(static_column(tree_x + dx, trunk_y + dy, 1, "leaves", "leaves"))
 
     return "".join(parts)
 

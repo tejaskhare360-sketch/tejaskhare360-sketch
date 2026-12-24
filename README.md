@@ -48,21 +48,11 @@
 <!-- ====================================== -->
 
 <p align="center">
-  <picture>
-    <source
-      media="(prefers-color-scheme: dark)"
-      srcset="https://streak-stats.demolab.com/?user=tejaskhare360-sketch&hide_border=false&border_radius=0&background=2B2B2B&border=555555&ring=55FF55&fire=FFFF55&currStreakLabel=55FF55&sideLabels=C6C6C6&currStreakNum=FFFFFF&sideNums=FFFFFF&dates=A0A0A0"
-    >
-    <source
-      media="(prefers-color-scheme: light)"
-      srcset="https://streak-stats.demolab.com/?user=tejaskhare360-sketch&hide_border=false&border_radius=0&background=C6C6C6&border=373737&ring=17DD62&fire=FFAA00&currStreakLabel=15803D&sideLabels=2B2B2B&currStreakNum=111111&sideNums=111111&dates=3F3F3F"
-    >
-    <img
-      src="https://streak-stats.demolab.com/?user=tejaskhare360-sketch&hide_border=false&border_radius=0&background=C6C6C6&border=373737&ring=17DD62&fire=FFAA00&currStreakLabel=15803D&sideLabels=2B2B2B&currStreakNum=111111&sideNums=111111&dates=3F3F3F"
-      alt="GitHub Contribution Streak"
-      width="560"
-    >
-  </picture>
+  <img
+    src="./img/contribution-streak.svg?rev=000000000000"
+    alt="Minecraft Overworld contribution streaks: total contributions, current streak, and longest streak"
+    width="100%"
+  >
 </p>
 
 <!-- ====================================== -->

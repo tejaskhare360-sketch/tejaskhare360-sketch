@@ -19,6 +19,7 @@ TOKEN = os.environ.get("CONTRIBUTIONS_TOKEN") or os.environ.get("GITHUB_TOKEN", 
 README_PATH = Path("README.md")
 SVG_PATH = Path("img/contribution-map.svg")
 RADAR_PATH = Path("img/contribution-radar.svg")
+STREAK_PATH = Path("img/contribution-streak.svg")
 WEEK_COUNT = 52
 DAY_COUNT = 7
 CELL_COUNT = WEEK_COUNT * DAY_COUNT
@@ -63,6 +64,9 @@ MAP_SOURCE_PATTERN = re.compile(
 )
 RADAR_SOURCE_PATTERN = re.compile(
     r'(?<=src=")\./img/contribution-radar\.svg(?:\?rev=[0-9a-f]{12})?(?=")'
+)
+STREAK_SOURCE_PATTERN = re.compile(
+    r'(?<=src=")\./img/contribution-streak\.svg(?:\?rev=[0-9a-f]{12})?(?=")'
 )
 RADAR_METRICS = (
     ("COMMIT", "totalCommitContributions"),
@@ -632,20 +636,159 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
     return "".join(parts)
 
 
-def update_readme_cache_keys(map_svg: str, radar_svg: str) -> tuple[str, str]:
+def calculate_streaks(rows: list[dict], today: date) -> dict[str, date | int | None]:
+    active_days = [
+        row["date"] for row in rows
+        if row["date"] <= today and row["count"] > 0
+    ]
+
+    current_count = 0
+    current_start = None
+    current_end = None
+    if active_days and active_days[-1] >= today - timedelta(days=1):
+        current_end = active_days[-1]
+        current_start = current_end
+        current_count = 1
+        for day in reversed(active_days[:-1]):
+            if day != current_start - timedelta(days=1):
+                break
+            current_start = day
+            current_count += 1
+
+    longest_count = 0
+    longest_start = None
+    longest_end = None
+    run_start = None
+    run_end = None
+    run_count = 0
+    for row in rows:
+        day = row["date"]
+        if day > today:
+            break
+        if row["count"] > 0:
+            if run_end is not None and day == run_end + timedelta(days=1):
+                run_end = day
+                run_count += 1
+            else:
+                run_start = run_end = day
+                run_count = 1
+            if run_count >= longest_count:
+                longest_count = run_count
+                longest_start = run_start
+                longest_end = run_end
+        else:
+            run_start = run_end = None
+            run_count = 0
+
+    return {
+        "current_count": current_count,
+        "current_start": current_start,
+        "current_end": current_end,
+        "longest_count": longest_count,
+        "longest_start": longest_start,
+        "longest_end": longest_end,
+    }
+
+
+def streak_date_label(start: date | None, end: date | None) -> str:
+    if start is None or end is None:
+        return "NO ACTIVE DAYS"
+
+    def short(day: date) -> str:
+        return f"{day.strftime('%b').upper()} {day.day}"
+
+    if start == end:
+        return f"{short(start)}, {start.year}"
+    if start.year != end.year:
+        return f"{short(start)} {start.year} — {short(end)} {end.year}"
+    if start.month != end.month:
+        return f"{short(start)} — {short(end)}, {end.year}"
+    return f"{start.strftime('%b').upper()} {start.day} — {end.day}, {end.year}"
+
+
+def render_streak_svg(rows: list[dict], start: date, today: date, total: int) -> str:
+    streaks = calculate_streaks(rows, today)
+    current_count = int(streaks["current_count"])
+    longest_count = int(streaks["longest_count"])
+    current_dates = streak_date_label(streaks["current_start"], streaks["current_end"])
+    longest_dates = streak_date_label(streaks["longest_start"], streaks["longest_end"])
+    window_dates = f"{start.strftime('%b').upper()} {start.day}, {start.year} — PRESENT"
+    patterns = pattern_markup("grass-top") + pattern_markup("grass-side") + pattern_markup("dirt")
+
+    panels = (
+        (28, "TOTAL CONTRIBUTIONS", total, "CONTRIBUTIONS", window_dates, "#79b84b"),
+        (394, "CURRENT STREAK", current_count, "CONSECUTIVE DAYS", current_dates, "#5acb4a"),
+        (760, "LONGEST STREAK", longest_count, "CONSECUTIVE DAYS", longest_dates, "#f0ca51"),
+    )
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="380" viewBox="0 0 1120 380" role="img" aria-labelledby="streak-title streak-description">',
+        '<title id="streak-title">Minecraft Overworld contribution streaks</title>',
+        f'<desc id="streak-description">Live GitHub contribution statistics through {today.isoformat()}. Total contributions in the 52-week calendar: {total}. Current streak: {current_count} days, {current_dates}. Longest streak in the 52-week calendar: {longest_count} days, {longest_dates}. The card uses an original Minecraft-inspired Overworld design.</desc>',
+        '<defs>',
+        '<linearGradient id="streak-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="68%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>',
+        patterns,
+        '</defs>',
+        '<rect width="1120" height="380" rx="12" fill="url(#streak-sky)"/>',
+        '<path d="M0 270 L124 239 L245 266 L370 233 L514 263 L650 230 L784 264 L920 233 L1016 260 L1120 228 L1120 380 L0 380Z" fill="#8dcc70" opacity="0.46"/>',
+        '<path d="M0 305 L145 275 L290 301 L440 271 L586 298 L735 270 L900 301 L1035 270 L1120 292 L1120 380 L0 380Z" fill="#5fa74d" opacity="0.35"/>',
+        '<rect x="9" y="9" width="1102" height="362" rx="8" fill="none" stroke="#5b4431" stroke-width="7" shape-rendering="crispEdges"/>',
+        '<rect x="17" y="17" width="1086" height="346" rx="5" fill="none" stroke="#f0d59b" stroke-width="2" shape-rendering="crispEdges"/>',
+        '<g font-family="monospace" shape-rendering="crispEdges">',
+        '<text x="40" y="51" fill="#183b2c" font-size="23" font-weight="bold" letter-spacing="1">OVERWORLD STREAK RECORD</text>',
+        f'<text x="1080" y="49" text-anchor="end" fill="#315843" font-size="12" font-weight="bold">LIVE THROUGH {today.isoformat()}</text>',
+        '<text x="42" y="70" fill="#315843" font-size="10" letter-spacing="1">CONTRIBUTION CALENDAR · 52 WEEKS</text>',
+        '</g>',
+    ]
+
+    for x, label, value, unit, dates, accent in panels:
+        current_streak_detail = label == "CURRENT STREAK"
+        ornament = (
+            f'<circle cx="{x + 166}" cy="201" r="43" fill="none" stroke="#59cc4d" stroke-width="7"/>'
+            f'<path d="M {x + 160} 156 L {x + 160} 148 L {x + 164} 151 L {x + 166} 143 '
+            f'L {x + 172} 152 L {x + 172} 157 L {x + 168} 161 L {x + 162} 161 Z" '
+            'fill="#ffd84a" stroke="#31532e" stroke-width="1.5" shape-rendering="crispEdges"/>'
+            if current_streak_detail else
+            f'<rect x="{x + 146}" y="150" width="40" height="6" fill="{accent}" shape-rendering="crispEdges"/>'
+        )
+        unit_y = 262 if current_streak_detail else 242
+        dates_y = 288 if current_streak_detail else 280
+        parts.extend([
+            f'<g aria-label="{html.escape(label)}: {value:,}; {html.escape(dates)}">',
+            f'<rect x="{x}" y="91" width="332" height="236" fill="#e9f3d7" fill-opacity="0.96" stroke="#5b4431" stroke-width="5" shape-rendering="crispEdges"/>',
+            f'<rect x="{x + 5}" y="96" width="322" height="7" fill="url(#grass-top)" shape-rendering="crispEdges"/>',
+            f'<rect x="{x + 5}" y="310" width="322" height="12" fill="url(#dirt)" shape-rendering="crispEdges"/>',
+            f'<path d="M {x + 6} 112 H {x + 326}" stroke="#98bd77" stroke-width="2"/>',
+            f'<text x="{x + 166}" y="135" text-anchor="middle" font-family="monospace" font-size="14" font-weight="bold" letter-spacing="1" fill="#28553a">{label}</text>',
+            ornament,
+            f'<text x="{x + 166}" y="216" text-anchor="middle" font-family="monospace" font-size="56" font-weight="bold" fill="#173d2d">{value:,}</text>',
+            f'<text x="{x + 166}" y="{unit_y}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" letter-spacing="1" fill="#527349">{unit}</text>',
+            f'<text x="{x + 166}" y="{dates_y}" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#294d36">{dates}</text>',
+            '</g>',
+        ])
+
+    parts.append('</svg>')
+    return "".join(parts)
+
+
+def update_readme_cache_keys(map_svg: str, radar_svg: str, streak_svg: str) -> tuple[str, str, str]:
     content = README_PATH.read_text(encoding="utf-8")
     map_digest = hashlib.sha256(map_svg.encode("utf-8")).hexdigest()[:12]
     radar_digest = hashlib.sha256(radar_svg.encode("utf-8")).hexdigest()[:12]
+    streak_digest = hashlib.sha256(streak_svg.encode("utf-8")).hexdigest()[:12]
     updated, map_replacements = MAP_SOURCE_PATTERN.subn(
         f"./img/contribution-map.svg?rev={map_digest}", content, count=1
     )
     updated, radar_replacements = RADAR_SOURCE_PATTERN.subn(
         f"./img/contribution-radar.svg?rev={radar_digest}", updated, count=1
     )
-    if map_replacements != 1 or radar_replacements != 1:
-        raise RuntimeError("Could not find the existing map or radar image source in README.md")
+    updated, streak_replacements = STREAK_SOURCE_PATTERN.subn(
+        f"./img/contribution-streak.svg?rev={streak_digest}", updated, count=1
+    )
+    if map_replacements != 1 or radar_replacements != 1 or streak_replacements != 1:
+        raise RuntimeError("Could not find the existing map, radar, or streak image source in README.md")
     README_PATH.write_text(updated, encoding="utf-8")
-    return map_digest, radar_digest
+    return map_digest, radar_digest, streak_digest
 
 
 def main() -> int:
@@ -653,15 +796,24 @@ def main() -> int:
     rows, start, end, total, metrics = fetch_contributions(today)
     svg = render_svg(rows, start, end, today, total)
     radar_svg = render_radar_svg(metrics, start, today, total)
+    streak_svg = render_streak_svg(rows, start, today, total)
     SVG_PATH.parent.mkdir(parents=True, exist_ok=True)
     SVG_PATH.write_text(svg, encoding="utf-8")
     RADAR_PATH.write_text(radar_svg, encoding="utf-8")
-    map_digest, radar_digest = update_readme_cache_keys(svg, radar_svg)
+    STREAK_PATH.write_text(streak_svg, encoding="utf-8")
+    map_digest, radar_digest, streak_digest = update_readme_cache_keys(svg, radar_svg, streak_svg)
     print(
         f"Generated {SVG_PATH} for {USERNAME}: {total} contributions, "
         f"{start.isoformat()} through {end.isoformat()}, data through {today.isoformat()}, cache key {map_digest}."
     )
     print(f"Generated {RADAR_PATH} with contribution metrics {metrics}, cache key {radar_digest}.")
+    streaks = calculate_streaks(rows, today)
+    current_dates = streak_date_label(streaks["current_start"], streaks["current_end"])
+    longest_dates = streak_date_label(streaks["longest_start"], streaks["longest_end"])
+    print(
+        f"Generated {STREAK_PATH}: current streak {streaks['current_count']} days ({current_dates}), "
+        f"longest streak {streaks['longest_count']} days ({longest_dates}), cache key {streak_digest}."
+    )
     return 0
 
 

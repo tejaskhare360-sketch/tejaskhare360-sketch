@@ -91,13 +91,13 @@
 
 <!-- PROJECTS:START -->
 <p align="center">
-  <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/opportunity-radar.svg" alt="opportunity-radar" width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="./img/projects/opportunity-radar.svg?rev=f6fb0ba45430" alt="Minecraft Overworld project card for opportunity-radar: Python; 1 stars; 0 forks; 0 open issues." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/PlantX.svg" alt="PlantX" width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/projects/plantx.svg?rev=b3e045ccef06" alt="Minecraft Overworld project card for PlantX: Kotlin; 0 stars; 0 forks; 0 open issues." width="48%"></a>
   <br><br>
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/E-Waste-Sorting-System.svg" alt="E-Waste-Sorting-System" width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="./img/projects/e-waste-sorting-system.svg?rev=dde198ac5862" alt="Minecraft Overworld project card for E-Waste-Sorting-System: Python; 0 stars; 0 forks; 0 open issues." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="https://commit-craft.wjz-p.workers.dev/api/repo/tejaskhare360-sketch/E-Waste-Intelligence.svg" alt="E-Waste-Intelligence" width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="./img/projects/e-waste-intelligence.svg?rev=adda65b9d4b8" alt="Minecraft Overworld project card for E-Waste-Intelligence: JavaScript; 0 stars; 0 forks; 0 open issues." width="48%"></a>
 </p>
 <!-- PROJECTS:END -->
 

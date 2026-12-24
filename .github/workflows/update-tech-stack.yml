@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      projects_only:
+        description: Refresh only the Minecraft project cards
+        required: false
+        default: false
+        type: boolean
   push:
     branches:
       - main
@@ -24,6 +30,7 @@ jobs:
           python-version: '3.12'
 
       - name: Update README Tech Stack
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.projects_only != true }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.repository_owner }}
@@ -37,10 +44,10 @@ jobs:
 
       - name: Commit changes if updated
         run: |
-          if [ -n "$(git status --porcelain README.md)" ]; then
+          if [ -n "$(git status --porcelain -- README.md img/projects/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add README.md
+            git add README.md img/projects/
             git commit -m "chore: auto-update tech stack and projects"
             git push
           else

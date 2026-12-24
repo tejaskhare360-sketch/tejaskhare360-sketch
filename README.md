@@ -71,7 +71,7 @@
 
 <!-- TECH-STACK:START -->
 <p align="left">
-  <img src="https://skillicons.dev/icons?i=ts,py,js,css,cpp,kotlin,html,c,bash,nodejs,react,vite,tailwind,fastapi,tensorflow,opencv,express,firebase,flask,postgres,nextjs,git,github,arduino,vscode&amp;theme=light" alt="Tech Stack: TS, PY, JS, Css, Cpp, Kotlin, Html, C, Bash, Nodejs, React, Vite, Tailwind, Fastapi, Tensorflow, Opencv, Express, Firebase, Flask, Postgres, Nextjs, Git, Github, Arduino, Vscode">
+  <img src="./img/tech-stack.svg?rev=e287f7d60c69" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Shell, Node.js, React, Vite, Tailwind CSS, Arduino, FastAPI, Express, OpenCV, TensorFlow, Flask, PostgreSQL" width="100%">
 </p>
 <!-- TECH-STACK:END -->
 
@@ -117,11 +117,11 @@
 
 <p align="left">
   <a href="https://x.com/TejasAtHome">
-    <img src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white" alt="X (Twitter)" height="32">
+    <img src="./img/social-x.svg" alt="X (Twitter)" height="32">
   </a>
   &nbsp;
   <a href="https://www.linkedin.com/in/tejas-s-khare/">
-    <img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" height="32">
+    <img src="./img/social-linkedin.svg" alt="LinkedIn" height="32">
   </a>
 </p>
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import sys
@@ -17,6 +18,7 @@ USERNAME = os.environ.get("GITHUB_USERNAME", "tejaskhare360-sketch")
 TOKEN = os.environ.get("CONTRIBUTIONS_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
 README_PATH = Path("README.md")
 SVG_PATH = Path("img/contribution-map.svg")
+RADAR_PATH = Path("img/contribution-radar.svg")
 WEEK_COUNT = 52
 DAY_COUNT = 7
 CELL_COUNT = WEEK_COUNT * DAY_COUNT
@@ -37,6 +39,11 @@ query ContributionMap($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
       restrictedContributionsCount
+      totalCommitContributions
+      totalIssueContributions
+      totalPullRequestContributions
+      totalPullRequestReviewContributions
+      totalRepositoryContributions
       contributionCalendar {
         totalContributions
         weeks {
@@ -53,6 +60,16 @@ query ContributionMap($login: String!, $from: DateTime!, $to: DateTime!) {
 
 MAP_SOURCE_PATTERN = re.compile(
     r'(?<=src=")\./img/contribution-map\.svg(?:\?rev=[0-9a-f]{12})?(?=")'
+)
+RADAR_SOURCE_PATTERN = re.compile(
+    r'(?<=src=")\./img/contribution-radar\.svg(?:\?rev=[0-9a-f]{12})?(?=")'
+)
+RADAR_METRICS = (
+    ("COMMIT", "totalCommitContributions"),
+    ("ISSUE", "totalIssueContributions"),
+    ("PULL REQ", "totalPullRequestContributions"),
+    ("REVIEW", "totalPullRequestReviewContributions"),
+    ("REPO", "totalRepositoryContributions"),
 )
 
 ORE_PALETTES = {
@@ -104,7 +121,7 @@ def calendar_range(today: date) -> tuple[date, date]:
     return end - timedelta(days=CELL_COUNT - 1), end
 
 
-def fetch_contributions(today: date) -> tuple[list[dict], date, date, int]:
+def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[str, int]]:
     start, end = calendar_range(today)
     response = request_graphql(start, today)
     try:
@@ -133,7 +150,8 @@ def fetch_contributions(today: date) -> tuple[list[dict], date, date, int]:
                 "weekday": offset % DAY_COUNT,
             }
         )
-    return rows, start, end, sum(row["count"] for row in rows)
+    metrics = {label: int(collection[field]) for label, field in RADAR_METRICS}
+    return rows, start, end, sum(row["count"] for row in rows), metrics
 
 
 def noise(x: int, y: int, seed: int = 0) -> int:
@@ -516,29 +534,134 @@ def render_svg(rows: list[dict], start: date, end: date, today: date, total: int
     return "".join(parts)
 
 
-def update_readme_cache_key(svg: str) -> str:
-    content = README_PATH.read_text(encoding="utf-8")
-    digest = hashlib.sha256(svg.encode("utf-8")).hexdigest()[:12]
-    updated, replacements = MAP_SOURCE_PATTERN.subn(
-        f"./img/contribution-map.svg?rev={digest}", content, count=1
+def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: int) -> str:
+    width, height = 1120, 560
+    center_x, center_y = 560, 300
+    radius, label_radius = 148, 210
+    max_value = max(metrics.values(), default=0)
+    scale_power = max(2, math.ceil(math.log10(max(1, max_value))))
+    log_max = math.log10(1 + (10 ** scale_power))
+    angles = (-90, -18, 54, 126, 198)
+
+    def point(angle: int, distance: float) -> tuple[float, float]:
+        radians = math.radians(angle)
+        return (center_x + math.cos(radians) * distance,
+                center_y + math.sin(radians) * distance)
+
+    def points_markup(points: list[tuple[float, float]]) -> str:
+        return " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
+
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="radar-title radar-description">',
+        '<title id="radar-title">GitHub contribution type radar</title>',
+        f'<desc id="radar-description">A five axis contribution radar from {start.isoformat()} through {today.isoformat()}. Exact GitHub GraphQL counts: ' + ", ".join(f"{label} {metrics[label]}" for label, _ in RADAR_METRICS) + f". Total calendar contributions: {total}.</desc>",
+        '<defs><linearGradient id="radar-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d7eff5"/><stop offset="100%" stop-color="#eef4d6"/></linearGradient></defs>',
+        f'<rect width="{width}" height="{height}" rx="12" fill="url(#radar-sky)"/>',
+        '<path d="M0 440 L140 410 L270 431 L420 397 L565 428 L730 400 L890 430 L1010 405 L1120 424 L1120 560 L0 560Z" fill="#8dcc70" opacity="0.34"/>',
+        '<path d="M0 486 L175 456 L335 481 L493 450 L650 480 L830 454 L980 478 L1120 453 L1120 560 L0 560Z" fill="#5fa74d" opacity="0.26"/>',
+        '<rect x="10" y="10" width="1100" height="540" rx="8" fill="none" stroke="#5b4431" stroke-width="5" shape-rendering="crispEdges"/>',
+        '<rect x="17" y="17" width="1086" height="526" rx="5" fill="none" stroke="#f0d59b" stroke-width="2" shape-rendering="crispEdges"/>',
+        '<g font-family="monospace" shape-rendering="crispEdges">',
+        '<text x="40" y="48" fill="#183b2c" font-size="23" font-weight="bold" letter-spacing="1">PLAYER CONTRIBUTION RADAR</text>',
+        '<text x="42" y="69" fill="#315843" font-size="11" letter-spacing="1">FIVE CONTRIBUTION TYPES · LOG SCALE</text>',
+        f'<text x="1080" y="44" text-anchor="end" fill="#183b2c" font-size="13" font-weight="bold">{total:,} TOTAL CONTRIBUTIONS</text>',
+        f'<text x="1080" y="64" text-anchor="end" fill="#315843" font-size="10">{start.isoformat()} — {today.isoformat()}</text>',
+        '</g>',
+    ]
+
+    for exponent in range(1, scale_power + 1):
+        tick = 10 ** exponent
+        ring_radius = radius * math.log10(1 + tick) / log_max
+        ring = [point(angle, ring_radius) for angle in angles]
+        parts.append(
+            f'<polygon points="{points_markup(ring)}" fill="none" stroke="#688365" '
+            'stroke-width="1.5" stroke-dasharray="5 5" opacity="0.82"/>'
+        )
+        tick_label = f"{tick // 1000}K" if tick >= 1000 else str(tick)
+        parts.append(
+            f'<text x="{center_x + 10}" y="{center_y - ring_radius + 4:.1f}" '
+            'font-family="monospace" font-size="10" fill="#486147">'
+            f'{tick_label}</text>'
+        )
+
+    outer = [point(angle, radius) for angle in angles]
+    for vertex in outer:
+        parts.append(
+            f'<line x1="{center_x}" y1="{center_y}" x2="{vertex[0]:.1f}" '
+            f'y2="{vertex[1]:.1f}" stroke="#77916d" stroke-width="1.2" '
+            'stroke-dasharray="4 5"/>'
+        )
+
+    data_points = []
+    for (label, _), angle in zip(RADAR_METRICS, angles, strict=True):
+        value = metrics[label]
+        distance = radius * math.log10(1 + value) / log_max
+        data_points.append(point(angle, distance))
+    parts.append(
+        f'<polygon points="{points_markup(data_points)}" fill="#62a84b" '
+        'fill-opacity="0.48" stroke="#347c3f" stroke-width="5" '
+        'stroke-linejoin="round"><title>Contribution values on a logarithmic scale</title></polygon>'
     )
-    if replacements != 1:
-        raise RuntimeError("Could not find the existing contribution map image source in README.md")
+
+    for (label, _), angle, (x, y) in zip(RADAR_METRICS, angles, outer, strict=True):
+        value = metrics[label]
+        label_x, label_y = point(angle, label_radius)
+        cosine = math.cos(math.radians(angle))
+        anchor = "middle" if abs(cosine) < 0.25 else "start" if cosine > 0 else "end"
+        if angle == -90:
+            label_y -= 6
+        parts.append(
+            f'<g font-family="monospace" text-anchor="{anchor}" fill="#183b2c">'
+            f'<text x="{label_x:.1f}" y="{label_y - 4:.1f}" font-size="13" '
+            f'font-weight="bold">{label}</text>'
+            f'<text x="{label_x:.1f}" y="{label_y + 13:.1f}" font-size="12" '
+            f'fill="#486147">{value:,}</text></g>'
+        )
+        if value > 0:
+            parts.append(
+                f'<rect x="{x - 5:.1f}" y="{y - 5:.1f}" width="10" height="10" '
+                'fill="#f2cd5c" stroke="#285f34" stroke-width="2" '
+                f'shape-rendering="crispEdges"><title>{label}: {value:,}</title></rect>'
+            )
+
+    parts.extend([
+        f'<text x="40" y="526" font-family="monospace" font-size="10" fill="#315843">REPO = REPOSITORIES CREATED · AXIS READINGS ARE EXACT COUNTS</text>',
+        '</svg>',
+    ])
+    return "".join(parts)
+
+
+def update_readme_cache_keys(map_svg: str, radar_svg: str) -> tuple[str, str]:
+    content = README_PATH.read_text(encoding="utf-8")
+    map_digest = hashlib.sha256(map_svg.encode("utf-8")).hexdigest()[:12]
+    radar_digest = hashlib.sha256(radar_svg.encode("utf-8")).hexdigest()[:12]
+    updated, map_replacements = MAP_SOURCE_PATTERN.subn(
+        f"./img/contribution-map.svg?rev={map_digest}", content, count=1
+    )
+    updated, radar_replacements = RADAR_SOURCE_PATTERN.subn(
+        f"./img/contribution-radar.svg?rev={radar_digest}", updated, count=1
+    )
+    if map_replacements != 1 or radar_replacements != 1:
+        raise RuntimeError("Could not find the existing map or radar image source in README.md")
     README_PATH.write_text(updated, encoding="utf-8")
-    return digest
+    return map_digest, radar_digest
 
 
 def main() -> int:
     today = datetime.now(timezone.utc).date()
-    rows, start, end, total = fetch_contributions(today)
+    rows, start, end, total, metrics = fetch_contributions(today)
     svg = render_svg(rows, start, end, today, total)
+    radar_svg = render_radar_svg(metrics, start, today, total)
     SVG_PATH.parent.mkdir(parents=True, exist_ok=True)
     SVG_PATH.write_text(svg, encoding="utf-8")
-    digest = update_readme_cache_key(svg)
+    RADAR_PATH.write_text(radar_svg, encoding="utf-8")
+    map_digest, radar_digest = update_readme_cache_keys(svg, radar_svg)
     print(
         f"Generated {SVG_PATH} for {USERNAME}: {total} contributions, "
-        f"{start.isoformat()} through {end.isoformat()}, data through {today.isoformat()}, cache key {digest}."
+        f"{start.isoformat()} through {end.isoformat()}, data through {today.isoformat()}, cache key {map_digest}."
     )
+    print(f"Generated {RADAR_PATH} with contribution metrics {metrics}, cache key {radar_digest}.")
     return 0
 
 
@@ -546,5 +669,5 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except Exception as exc:
-        print(f"Contribution map generation failed: {exc}", file=sys.stderr)
+        print(f"Contribution visuals generation failed: {exc}", file=sys.stderr)
         raise SystemExit(1)

@@ -35,6 +35,14 @@
   >
 </p>
 
+<p align="center">
+  <img
+    src="./img/contribution-radar.svg"
+    alt="Tejas Khare's GitHub contribution radar for commits, issues, pull requests, reviews, and repositories"
+    width="100%"
+  >
+</p>
+
 <!-- ====================================== -->
 <!--           MINECRAFT ANALYTICS          -->
 <!-- ====================================== -->

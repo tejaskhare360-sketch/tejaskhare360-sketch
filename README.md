@@ -37,8 +37,8 @@
 
 <p align="center">
   <img
-    src="./img/contribution-radar.svg?rev=576a2be866e5"
-    alt="Tejas Khare's GitHub contribution radar for commits, issues, pull requests, reviews, and repositories"
+    src="./img/contribution-radar.svg?rev=ad5b990575b2"
+    alt="Tejas Khare's GitHub activity radar: 52-week commits, issues, pull requests, and reviews, plus total owned repositories"
     width="100%"
   >
 </p>

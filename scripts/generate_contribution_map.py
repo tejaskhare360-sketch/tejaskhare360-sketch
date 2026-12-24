@@ -44,7 +44,6 @@ query ContributionMap($login: String!, $from: DateTime!, $to: DateTime!) {
       totalIssueContributions
       totalPullRequestContributions
       totalPullRequestReviewContributions
-      totalRepositoryContributions
       contributionCalendar {
         totalContributions
         weeks {
@@ -54,6 +53,9 @@ query ContributionMap($login: String!, $from: DateTime!, $to: DateTime!) {
           }
         }
       }
+    }
+    repositories(ownerAffiliations: [OWNER], first: 1) {
+      totalCount
     }
   }
 }
@@ -69,11 +71,11 @@ STREAK_SOURCE_PATTERN = re.compile(
     r'(?<=src=")\./img/contribution-streak\.svg(?:\?rev=[0-9a-f]{12})?(?=")'
 )
 RADAR_METRICS = (
-    ("COMMIT", "totalCommitContributions"),
-    ("ISSUE", "totalIssueContributions"),
-    ("PULL REQ", "totalPullRequestContributions"),
-    ("REVIEW", "totalPullRequestReviewContributions"),
-    ("REPO", "totalRepositoryContributions"),
+    ("COMMITS", "totalCommitContributions"),
+    ("ISSUES", "totalIssueContributions"),
+    ("PULL REQUESTS", "totalPullRequestContributions"),
+    ("REVIEWS", "totalPullRequestReviewContributions"),
+    ("REPOSITORIES", "ownedRepositoryCount"),
 )
 
 ORE_PALETTES = {
@@ -129,7 +131,8 @@ def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[
     start, end = calendar_range(today)
     response = request_graphql(start, today)
     try:
-        collection = response["data"]["user"]["contributionsCollection"]
+        user_data = response["data"]["user"]
+        collection = user_data["contributionsCollection"]
         calendar = collection["contributionCalendar"]
     except (KeyError, TypeError) as exc:
         raise RuntimeError("GitHub returned no contribution calendar for this user") from exc
@@ -154,7 +157,16 @@ def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[
                 "weekday": offset % DAY_COUNT,
             }
         )
-    metrics = {label: int(collection[field]) for label, field in RADAR_METRICS}
+    # Activity axes cover the 52-week calendar; the repository axis is the
+    # current owned-repository inventory, not repositories created this year.
+    metrics = {
+        label: (
+            int(user_data["repositories"]["totalCount"])
+            if field == "ownedRepositoryCount"
+            else int(collection[field])
+        )
+        for label, field in RADAR_METRICS
+    }
     return rows, start, end, sum(row["count"] for row in rows), metrics
 
 
@@ -587,8 +599,8 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="radar-title radar-description">',
-        '<title id="radar-title">GitHub contribution type radar</title>',
-        f'<desc id="radar-description">A five axis contribution radar from {start.isoformat()} through {today.isoformat()}. Exact GitHub GraphQL counts: ' + ", ".join(f"{label} {metrics[label]}" for label, _ in RADAR_METRICS) + f". Total calendar contributions: {total}.</desc>",
+        '<title id="radar-title">GitHub activity and repository radar</title>',
+        f'<desc id="radar-description">A five axis GitHub radar. Commits, issues, pull requests, and reviews are exact contribution counts from {start.isoformat()} through {today.isoformat()}. Repositories is the current count of repositories owned by the account. Exact values: ' + ", ".join(f"{label} {metrics[label]}" for label, _ in RADAR_METRICS) + f". Total calendar contributions for the same 52 week period: {total}.</desc>",
         '<defs><linearGradient id="radar-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d7eff5"/><stop offset="100%" stop-color="#eef4d6"/></linearGradient></defs>',
         f'<rect width="{width}" height="{height}" rx="12" fill="url(#radar-sky)"/>',
         '<path d="M0 440 L140 410 L270 431 L420 397 L565 428 L730 400 L890 430 L1010 405 L1120 424 L1120 560 L0 560Z" fill="#8dcc70" opacity="0.34"/>',
@@ -597,7 +609,7 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
         '<rect x="17" y="17" width="1086" height="526" rx="5" fill="none" stroke="#f0d59b" stroke-width="2" shape-rendering="crispEdges"/>',
         '<g font-family="monospace" shape-rendering="crispEdges">',
         '<text x="40" y="48" fill="#183b2c" font-size="23" font-weight="bold" letter-spacing="1">PLAYER CONTRIBUTION RADAR</text>',
-        '<text x="42" y="69" fill="#315843" font-size="11" letter-spacing="1">FIVE CONTRIBUTION TYPES · LOG SCALE</text>',
+        '<text x="42" y="69" fill="#315843" font-size="11" letter-spacing="1">52-WEEK ACTIVITY · OWNED REPOSITORIES · LOG SCALE</text>',
         f'<text x="1080" y="44" text-anchor="end" fill="#183b2c" font-size="13" font-weight="bold">{total:,} TOTAL CONTRIBUTIONS</text>',
         f'<text x="1080" y="64" text-anchor="end" fill="#315843" font-size="10">{start.isoformat()} — {today.isoformat()}</text>',
         '</g>',
@@ -659,7 +671,7 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
             )
 
     parts.extend([
-        f'<text x="40" y="526" font-family="monospace" font-size="10" fill="#315843">REPO = REPOSITORIES CREATED · AXIS READINGS ARE EXACT COUNTS</text>',
+        f'<text x="40" y="526" font-family="monospace" font-size="10" fill="#315843">REPOSITORIES = CURRENT OWNED COUNT · OTHER AXES = 52-WEEK ACTIVITY COUNTS</text>',
         '</svg>',
     ])
     return "".join(parts)

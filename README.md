@@ -71,13 +71,13 @@
 
 <!-- TECH-STACK:START -->
 <p align="left">
-  <img src="./img/tech-stack.svg?rev=853dee6c2bd9" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Shell, Arduino, FastAPI, Node.js, OpenCV, React, TensorFlow, Vite, Flask, PostgreSQL, Tailwind CSS" width="100%">
+  <img src="./img/tech-stack.svg?rev=b4708032026d" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Shell, Node.js, React, Vite, Tailwind CSS, Arduino, FastAPI, Express, OpenCV, TensorFlow, Flask, PostgreSQL" width="100%">
 </p>
 <!-- TECH-STACK:END -->
 
 <!-- LATEST-QUEST:START -->
 <p align="center">
-  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/latest-quest.svg?rev=74ec579bfc60" alt="Latest quest, most recently pushed public repository: PlantX; Kotlin; 0 stars; 0 forks; 0 open issues." width="100%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/latest-quest.svg?rev=286d689ad148" alt="Latest quest, most recently pushed public repository: PlantX; Kotlin; 1 stars; 0 forks; 0 open issues." width="100%"></a>
 </p>
 <!-- LATEST-QUEST:END -->
 
@@ -97,13 +97,13 @@
 
 <!-- PROJECTS:START -->
 <p align="center">
-  <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="./img/projects/opportunity-radar.svg?rev=f6fb0ba45430" alt="Minecraft Overworld project card for opportunity-radar: Python; 1 stars; 0 forks; 0 open issues." width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="./img/projects/opportunity-radar.svg?rev=c430a2743767" alt="Minecraft Overworld project card for opportunity-radar: Python; 2 stars; 0 forks; 0 open issues." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/projects/plantx.svg?rev=b3e045ccef06" alt="Minecraft Overworld project card for PlantX: Kotlin; 0 stars; 0 forks; 0 open issues." width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/projects/plantx.svg?rev=1a827324946c" alt="Minecraft Overworld project card for PlantX: Kotlin; 1 stars; 0 forks; 0 open issues." width="48%"></a>
   <br><br>
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="./img/projects/e-waste-sorting-system.svg?rev=dde198ac5862" alt="Minecraft Overworld project card for E-Waste-Sorting-System: Python; 0 stars; 0 forks; 0 open issues." width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="./img/projects/e-waste-sorting-system.svg?rev=2a1adbd34ff1" alt="Minecraft Overworld project card for E-Waste-Sorting-System: Python; 1 stars; 0 forks; 0 open issues." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="./img/projects/e-waste-intelligence.svg?rev=adda65b9d4b8" alt="Minecraft Overworld project card for E-Waste-Intelligence: JavaScript; 0 stars; 0 forks; 0 open issues." width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="./img/projects/e-waste-intelligence.svg?rev=b1caef8a1740" alt="Minecraft Overworld project card for E-Waste-Intelligence: JavaScript; 1 stars; 0 forks; 0 open issues." width="48%"></a>
 </p>
 <!-- PROJECTS:END -->
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="250" viewBox="0 0 760 250" role="img" aria-labelledby="project-title project-description">
   <title id="project-title">Minecraft Overworld project: tejaskhare360-sketch / opportunity-radar</title>
-  <desc id="project-description">A full-stack platform that aggregates hackathons from Devpost and MLH into one searchable, filterable, and bookmarkable dashboard. · Primary language: Python · 1 star, 0 forks, 0 open issues · Repository size 1.1 MB.</desc>
+  <desc id="project-description">A full-stack platform that aggregates hackathons from Devpost and MLH into one searchable, filterable, and bookmarkable dashboard. · Primary language: Python · 2 stars, 0 forks, 0 open issues · Repository size 1.1 MB.</desc>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="68%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>
     <pattern id="grass-top" patternUnits="userSpaceOnUse" width="16" height="16" shape-rendering="crispEdges">
@@ -41,6 +41,6 @@
   <polygon points="624,191 635,201 624,211 613,201" fill="#f2cd5c" stroke="#bd922d" stroke-width="1.5" shape-rendering="crispEdges"/>
   <polygon points="624,195 629,201 624,207 619,201" fill="#fff2a6" shape-rendering="crispEdges"/>
   <g font-family="monospace" fill="#f5f6df" font-weight="bold" font-size="16">
-    <text x="263" y="207">1</text><text x="390" y="207">0</text><text x="520" y="207">0</text><text x="645" y="207">1.1 MB</text>
+    <text x="263" y="207">2</text><text x="390" y="207">0</text><text x="520" y="207">0</text><text x="645" y="207">1.1 MB</text>
   </g>
 </svg>

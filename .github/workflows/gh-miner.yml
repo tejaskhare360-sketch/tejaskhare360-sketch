@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: minecraft-contribution-map
+  group: profile-readme-updates
   cancel-in-progress: false
 
 jobs:

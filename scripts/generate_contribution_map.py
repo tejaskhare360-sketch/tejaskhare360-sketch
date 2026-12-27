@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a 52-week GitHub contribution calendar as an original voxel Overworld SVG."""
+"""Render GitHub's profile calendar and contribution history as voxel SVGs."""
 
 from __future__ import annotations
 
@@ -20,9 +20,7 @@ README_PATH = Path("README.md")
 SVG_PATH = Path("img/contribution-map.svg")
 RADAR_PATH = Path("img/contribution-radar.svg")
 STREAK_PATH = Path("img/contribution-streak.svg")
-WEEK_COUNT = 52
 DAY_COUNT = 7
-CELL_COUNT = WEEK_COUNT * DAY_COUNT
 
 HALF_WIDTH = 16
 HALF_DEPTH = 8
@@ -36,9 +34,11 @@ SVG_WIDTH = 1320
 SVG_HEIGHT = 720
 
 GRAPHQL_QUERY = """
-query ContributionMap($login: String!, $from: DateTime!, $to: DateTime!) {
+query ContributionMap($login: String!) {
   user(login: $login) {
-    contributionsCollection(from: $from, to: $to) {
+    contributionsCollection {
+      startedAt
+      contributionYears
       restrictedContributionsCount
       totalCommitContributions
       totalIssueContributions
@@ -88,18 +88,11 @@ ORE_PALETTES = {
 }
 
 
-def request_graphql(start: date, end: date) -> dict:
+def request_graphql(query: str, variables: dict) -> dict:
     if not TOKEN:
         raise RuntimeError("CONTRIBUTIONS_TOKEN or GITHUB_TOKEN is required")
 
-    payload = {
-        "query": GRAPHQL_QUERY,
-        "variables": {
-            "login": USERNAME,
-            "from": f"{start.isoformat()}T00:00:00Z",
-            "to": f"{end.isoformat()}T23:59:59Z",
-        },
-    }
+    payload = {"query": query, "variables": variables}
     request = urllib.request.Request(
         "https://api.github.com/graphql",
         data=json.dumps(payload).encode("utf-8"),
@@ -120,16 +113,58 @@ def request_graphql(start: date, end: date) -> dict:
     return body
 
 
-def calendar_range(today: date) -> tuple[date, date]:
-    # Sunday through Saturday, exactly 52 complete weeks. Future days in the
-    # current week are retained as zeroes so the calendar remains 52 × 7.
-    end = today + timedelta(days=(5 - today.weekday()) % 7)
-    return end - timedelta(days=CELL_COUNT - 1), end
+def calendar_days(calendar: dict) -> dict[date, int]:
+    days = {}
+    for week in calendar["weeks"]:
+        for item in week["contributionDays"]:
+            days[date.fromisoformat(item["date"])] = int(item["contributionCount"])
+    return days
 
 
-def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[str, int]]:
-    start, end = calendar_range(today)
-    response = request_graphql(start, today)
+def sunday_on_or_before(day: date) -> date:
+    return day - timedelta(days=(day.weekday() + 1) % DAY_COUNT)
+
+
+def fetch_history(years: list[int], today: date) -> tuple[list[dict], int]:
+    # Short ranges avoid GitHub's one-year limit and preserve partial weeks
+    # at year boundaries. History is used for the lifetime total and streaks.
+    ranges = []
+    for year in sorted(set(years)):
+        if not 2008 <= year <= today.year:
+            raise RuntimeError(f"Unexpected contribution year: {year}")
+        for start, end in ((date(year, 1, 1), date(year, 6, 30)),
+                           (date(year, 7, 1), date(year, 12, 31))):
+            end = min(end, today)
+            if start <= end:
+                ranges.append((start, end))
+    if not ranges:
+        return [], 0
+
+    fields = []
+    for index, (start, end) in enumerate(ranges):
+        fields.append(
+            f'h{index}: contributionsCollection(from: "{start}T00:00:00Z", '
+            f'to: "{end}T23:59:59Z") {{ contributionCalendar {{ totalContributions '
+            'weeks { contributionDays { date contributionCount } } } }'
+        )
+    query = "query History($login: String!) { user(login: $login) { " + " ".join(fields) + " } }"
+    history = request_graphql(query, {"login": USERNAME})["data"]["user"]
+    days = {}
+    total = 0
+    for index, (start, end) in enumerate(ranges):
+        calendar = history[f"h{index}"]["contributionCalendar"]
+        total += int(calendar["totalContributions"])
+        for day, count in calendar_days(calendar).items():
+            if start <= day <= end and count > 0:
+                days[day] = count
+    if sum(days.values()) != total:
+        raise RuntimeError("GitHub history days do not match the lifetime contribution total")
+    return [{"date": day, "count": days[day]} for day in sorted(days)], total
+
+
+def fetch_contributions(today: date) -> tuple:
+    # The default collection matches the profile's "in the last year" total.
+    response = request_graphql(GRAPHQL_QUERY, {"login": USERNAME})
     try:
         user_data = response["data"]["user"]
         collection = user_data["contributionsCollection"]
@@ -137,17 +172,36 @@ def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[
     except (KeyError, TypeError) as exc:
         raise RuntimeError("GitHub returned no contribution calendar for this user") from exc
 
-    by_date: dict[date, int] = {}
-    for week in calendar.get("weeks", []):
-        for item in week.get("contributionDays", []):
-            try:
-                day = date.fromisoformat(item["date"])
-                by_date[day] = int(item["contributionCount"])
-            except (KeyError, TypeError, ValueError):
-                continue
+    by_date = calendar_days(calendar)
+    if not by_date:
+        raise RuntimeError("GitHub returned an empty contribution calendar")
+    profile_start = datetime.fromisoformat(collection["startedAt"].replace("Z", "+00:00"))
+    first_day = min(by_date)
+    first_midnight = datetime.combine(first_day, datetime.min.time(), timezone.utc)
+    # GitHub's default total can include days before the first returned week.
+    # Fetch that leading fragment rather than silently dropping its activity.
+    if profile_start < first_midnight:
+        leading_query = """
+        query Leading($login: String!, $from: DateTime!, $to: DateTime!) {
+          user(login: $login) {
+            contributionsCollection(from: $from, to: $to) {
+              contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
+            }
+          }
+        }"""
+        leading = request_graphql(leading_query, {
+            "login": USERNAME,
+            "from": profile_start.isoformat(),
+            "to": (first_midnight - timedelta(seconds=1)).isoformat(),
+        })["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+        by_date.update({day: count for day, count in calendar_days(leading).items() if day < first_day})
+
+    active = [day for day, count in by_date.items() if count > 0 and day <= today]
+    start = sunday_on_or_before(min([first_day, *active]))
+    end = today + timedelta(days=(5 - today.weekday()) % DAY_COUNT)
 
     rows = []
-    for offset in range(CELL_COUNT):
+    for offset in range((end - start).days + 1):
         day = start + timedelta(days=offset)
         rows.append(
             {
@@ -157,7 +211,7 @@ def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[
                 "weekday": offset % DAY_COUNT,
             }
         )
-    # Activity axes cover the 52-week calendar; the repository axis is the
+    # Activity axes cover the GitHub profile window; the repository axis is the
     # current owned-repository inventory, not repositories created this year.
     metrics = {
         label: (
@@ -167,7 +221,12 @@ def fetch_contributions(today: date) -> tuple[list[dict], date, date, int, dict[
         )
         for label, field in RADAR_METRICS
     }
-    return rows, start, end, sum(row["count"] for row in rows), metrics
+    total = int(calendar["totalContributions"])
+    if sum(row["count"] for row in rows) != total:
+        raise RuntimeError("GitHub profile calendar days do not match its contribution total")
+    history_rows, lifetime_total = fetch_history(collection["contributionYears"], today)
+    first_contribution = history_rows[0]["date"] if history_rows else None
+    return rows, start, end, profile_start.date(), total, metrics, history_rows, lifetime_total, first_contribution
 
 
 def noise(x: int, y: int, seed: int = 0) -> int:
@@ -472,12 +531,12 @@ def static_column(cx: int, top_y: int, blocks: int, side: str, top: str) -> str:
     return "".join(parts)
 
 
-def month_labels(start: date) -> str:
+def month_labels(start: date, week_count: int) -> str:
     parts = []
     previous = None
-    for week in range(WEEK_COUNT):
+    for week in range(week_count):
         week_date = start + timedelta(days=week * DAY_COUNT)
-        # A 52-week window can begin with only a few days of its first month.
+        # The profile window can begin with only a few days of its first month.
         # Skip that short label so it cannot collide with the next month.
         if week == 0 and week_date.day >= 22:
             continue
@@ -533,7 +592,8 @@ def background_and_tree() -> str:
     return "".join(parts)
 
 
-def render_svg(rows: list[dict], start: date, end: date, today: date, total: int) -> str:
+def render_svg(rows: list[dict], start: date, end: date, profile_start: date, today: date, total: int) -> str:
+    week_count = len(rows) // DAY_COUNT
     texture_names = (
         "grass-top", "grass-side", "dirt", "stone", "leaves", "wood", "wood-top",
         "ore-coal", "ore-iron", "ore-copper", "ore-gold", "ore-lapis", "ore-diamond",
@@ -543,7 +603,7 @@ def render_svg(rows: list[dict], start: date, end: date, today: date, total: int
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="720" viewBox="0 0 1320 720" role="img" aria-labelledby="title description">',
         '<title id="title">Minecraft Overworld GitHub Contribution Map</title>',
-        f'<desc id="description">A 52 week by 7 day isometric plains biome spanning {start.isoformat()} through {end.isoformat()}, with contribution data through {today.isoformat()}. The map contains {total} contributions. Each voxel title contains its exact date and contribution count. Voxel height groups are 0, 1, 2 to 3, 4 to 7, 8 to 15, and 16 or more contributions per day. It uses original 16 by 16 pixel patterns and is not an official Minecraft product.</desc>',
+        f'<desc id="description">A {week_count} week by 7 day isometric plains biome spanning {start.isoformat()} through {end.isoformat()}, with contribution data through {today.isoformat()}. GitHub reports {total} contributions for its profile window. Each voxel title contains its date and contribution count. Voxel height groups are 0, 1, 2 to 3, 4 to 7, 8 to 15, and 16 or more contributions per day. It uses original 16 by 16 pixel patterns and is not an official Minecraft product.</desc>',
         '<defs>',
         '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="68%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>',
         patterns,
@@ -551,10 +611,10 @@ def render_svg(rows: list[dict], start: date, end: date, today: date, total: int
         background_and_tree(),
         '<g font-family="monospace" shape-rendering="crispEdges">',
         '<text x="38" y="43" fill="#183b2c" font-size="24" font-weight="bold" letter-spacing="1">OVERWORLD</text>',
-        '<text x="40" y="65" fill="#315843" font-size="11" letter-spacing="1">52 WEEKS · 364 DAYS · SUNDAY—SATURDAY</text>',
+        f'<text x="40" y="65" fill="#315843" font-size="11" letter-spacing="1">{week_count} WEEKS · GITHUB PROFILE WINDOW</text>',
         f'<text x="1280" y="43" text-anchor="end" fill="#183b2c" font-size="16" font-weight="bold">{total:,} CONTRIBUTIONS</text>',
-        f'<text x="1280" y="63" text-anchor="end" fill="#315843" font-size="10">{start.isoformat()} — {today.isoformat()}</text>',
-        month_labels(start),
+        f'<text x="1280" y="63" text-anchor="end" fill="#315843" font-size="10">{profile_start.isoformat()} — {today.isoformat()}</text>',
+        month_labels(start, week_count),
         day_labels(),
         '</g>',
         '<g class="calendar" shape-rendering="crispEdges">',
@@ -600,7 +660,7 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="radar-title radar-description">',
         '<title id="radar-title">GitHub activity and repository radar</title>',
-        f'<desc id="radar-description">A five axis GitHub radar. Commits, issues, pull requests, and reviews are exact contribution counts from {start.isoformat()} through {today.isoformat()}. Repositories is the current count of repositories owned by the account. Exact values: ' + ", ".join(f"{label} {metrics[label]}" for label, _ in RADAR_METRICS) + f". Total calendar contributions for the same 52 week period: {total}.</desc>",
+        f'<desc id="radar-description">A five axis GitHub radar. Commits, issues, pull requests, and reviews are contribution counts for GitHub’s profile window from {start.isoformat()} through {today.isoformat()}. Repositories is the current count of repositories owned by the account. Exact values: ' + ", ".join(f"{label} {metrics[label]}" for label, _ in RADAR_METRICS) + f". Total profile contributions: {total}.</desc>",
         '<defs><linearGradient id="radar-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d7eff5"/><stop offset="100%" stop-color="#eef4d6"/></linearGradient></defs>',
         f'<rect width="{width}" height="{height}" rx="12" fill="url(#radar-sky)"/>',
         '<path d="M0 440 L140 410 L270 431 L420 397 L565 428 L730 400 L890 430 L1010 405 L1120 424 L1120 560 L0 560Z" fill="#8dcc70" opacity="0.34"/>',
@@ -609,7 +669,7 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
         '<rect x="17" y="17" width="1086" height="526" rx="5" fill="none" stroke="#f0d59b" stroke-width="2" shape-rendering="crispEdges"/>',
         '<g font-family="monospace" shape-rendering="crispEdges">',
         '<text x="40" y="48" fill="#183b2c" font-size="23" font-weight="bold" letter-spacing="1">PLAYER CONTRIBUTION RADAR</text>',
-        '<text x="42" y="69" fill="#315843" font-size="11" letter-spacing="1">52-WEEK ACTIVITY · OWNED REPOSITORIES · LOG SCALE</text>',
+        '<text x="42" y="69" fill="#315843" font-size="11" letter-spacing="1">PROFILE YEAR ACTIVITY · OWNED REPOSITORIES · LOG SCALE</text>',
         f'<text x="1080" y="44" text-anchor="end" fill="#183b2c" font-size="13" font-weight="bold">{total:,} TOTAL CONTRIBUTIONS</text>',
         f'<text x="1080" y="64" text-anchor="end" fill="#315843" font-size="10">{start.isoformat()} — {today.isoformat()}</text>',
         '</g>',
@@ -671,7 +731,7 @@ def render_radar_svg(metrics: dict[str, int], start: date, today: date, total: i
             )
 
     parts.extend([
-        f'<text x="40" y="526" font-family="monospace" font-size="10" fill="#315843">REPOSITORIES = CURRENT OWNED COUNT · OTHER AXES = 52-WEEK ACTIVITY COUNTS</text>',
+        '<text x="40" y="526" font-family="monospace" font-size="10" fill="#315843">REPOSITORIES = CURRENT OWNED COUNT · OTHER AXES = PROFILE YEAR ACTIVITY</text>',
         '</svg>',
     ])
     return "".join(parts)
@@ -747,13 +807,14 @@ def streak_date_label(start: date | None, end: date | None) -> str:
     return f"{start.strftime('%b').upper()} {start.day} — {end.day}, {end.year}"
 
 
-def render_streak_svg(rows: list[dict], start: date, today: date, total: int) -> str:
+def render_streak_svg(rows: list[dict], first_date: date | None, today: date, total: int) -> str:
     streaks = calculate_streaks(rows, today)
     current_count = int(streaks["current_count"])
     longest_count = int(streaks["longest_count"])
     current_dates = streak_date_label(streaks["current_start"], streaks["current_end"])
     longest_dates = streak_date_label(streaks["longest_start"], streaks["longest_end"])
-    window_dates = f"{start.strftime('%b').upper()} {start.day}, {start.year} — PRESENT"
+    window_dates = (f"{first_date.strftime('%b').upper()} {first_date.day}, {first_date.year} — PRESENT"
+                    if first_date else "NO CONTRIBUTIONS YET")
     patterns = pattern_markup("grass-top") + pattern_markup("grass-side") + pattern_markup("dirt")
 
     panels = (
@@ -765,7 +826,7 @@ def render_streak_svg(rows: list[dict], start: date, today: date, total: int) ->
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="380" viewBox="0 0 1120 380" role="img" aria-labelledby="streak-title streak-description">',
         '<title id="streak-title">Minecraft Overworld contribution streaks</title>',
-        f'<desc id="streak-description">Live GitHub contribution statistics through {today.isoformat()}. Total contributions in the 52-week calendar: {total}. Current streak: {current_count} days, {current_dates}. Longest streak in the 52-week calendar: {longest_count} days, {longest_dates}. The card uses an original Minecraft-inspired Overworld design.</desc>',
+        f'<desc id="streak-description">GitHub contribution history through {today.isoformat()}. All-time contributions: {total}. First contribution: {window_dates}. Current streak: {current_count} days, {current_dates}. Longest streak: {longest_count} days, {longest_dates}. The card uses an original Minecraft-inspired Overworld design.</desc>',
         '<defs>',
         '<linearGradient id="streak-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#79c9ef"/><stop offset="68%" stop-color="#c9edee"/><stop offset="100%" stop-color="#e9f5d1"/></linearGradient>',
         patterns,
@@ -778,7 +839,7 @@ def render_streak_svg(rows: list[dict], start: date, today: date, total: int) ->
         '<g font-family="monospace" shape-rendering="crispEdges">',
         '<text x="40" y="51" fill="#183b2c" font-size="23" font-weight="bold" letter-spacing="1">OVERWORLD STREAK RECORD</text>',
         f'<text x="1080" y="49" text-anchor="end" fill="#315843" font-size="12" font-weight="bold">LIVE THROUGH {today.isoformat()}</text>',
-        '<text x="42" y="70" fill="#315843" font-size="10" letter-spacing="1">CONTRIBUTION CALENDAR · 52 WEEKS</text>',
+        '<text x="42" y="70" fill="#315843" font-size="10" letter-spacing="1">ALL-TIME CONTRIBUTIONS &amp; STREAKS</text>',
         '</g>',
     ]
 
@@ -834,10 +895,10 @@ def update_readme_cache_keys(map_svg: str, radar_svg: str, streak_svg: str) -> t
 
 def main() -> int:
     today = datetime.now(timezone.utc).date()
-    rows, start, end, total, metrics = fetch_contributions(today)
-    svg = render_svg(rows, start, end, today, total)
-    radar_svg = render_radar_svg(metrics, start, today, total)
-    streak_svg = render_streak_svg(rows, start, today, total)
+    rows, start, end, profile_start, total, metrics, history, lifetime_total, first_date = fetch_contributions(today)
+    svg = render_svg(rows, start, end, profile_start, today, total)
+    radar_svg = render_radar_svg(metrics, profile_start, today, total)
+    streak_svg = render_streak_svg(history, first_date, today, lifetime_total)
     SVG_PATH.parent.mkdir(parents=True, exist_ok=True)
     SVG_PATH.write_text(svg, encoding="utf-8")
     RADAR_PATH.write_text(radar_svg, encoding="utf-8")
@@ -848,7 +909,7 @@ def main() -> int:
         f"{start.isoformat()} through {end.isoformat()}, data through {today.isoformat()}, cache key {map_digest}."
     )
     print(f"Generated {RADAR_PATH} with contribution metrics {metrics}, cache key {radar_digest}.")
-    streaks = calculate_streaks(rows, today)
+    streaks = calculate_streaks(history, today)
     current_dates = streak_date_label(streaks["current_start"], streaks["current_end"])
     longest_dates = streak_date_label(streaks["longest_start"], streaks["longest_end"])
     print(

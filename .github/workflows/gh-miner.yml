@@ -5,7 +5,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: '15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Check out profile repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,7 +33,7 @@ jobs:
         run: python3 scripts/generate_contribution_map.py
         env:
           GITHUB_USERNAME: tejaskhare360-sketch
-          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN || secrets.GITHUB_TOKEN }}
+          CONTRIBUTIONS_TOKEN: ${{ secrets.CONTRIBUTIONS_TOKEN }}
 
       - name: Publish contribution map, radar, and streak
         run: |

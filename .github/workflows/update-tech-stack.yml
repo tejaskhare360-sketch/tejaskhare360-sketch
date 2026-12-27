@@ -16,6 +16,10 @@ on:
 
 permissions:
   contents: write
+  
+concurrency:
+  group: profile-readme-updates
+  cancel-in-progress: false
 
 jobs:
   update-tech-stack:

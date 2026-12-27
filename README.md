@@ -71,7 +71,7 @@
 
 <!-- TECH-STACK:START -->
 <p align="left">
-  <img src="./img/tech-stack.svg?rev=b4708032026d" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Shell, Node.js, React, Vite, Tailwind CSS, Arduino, FastAPI, Express, OpenCV, TensorFlow, Flask, PostgreSQL" width="100%">
+  <img src="./img/tech-stack.svg?rev=35ef31f055c4" alt="Tech Stack: TypeScript, Python, JavaScript, CSS, C++, Kotlin, HTML, C, Shell, Node.js, React, Vite, Tailwind CSS, Arduino, FastAPI, Flask" width="100%">
 </p>
 <!-- TECH-STACK:END -->
 

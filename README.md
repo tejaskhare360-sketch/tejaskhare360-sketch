@@ -29,7 +29,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-map.svg?rev=f518c4594c27"
+    src="./img/contribution-map.svg?rev=bae226025d9d"
     alt="Tejas Khare's Minecraft contribution map"
     width="100%"
   >
@@ -37,7 +37,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-radar.svg?rev=a9d679f24bea"
+    src="./img/contribution-radar.svg?rev=86d470affcb7"
     alt="Tejas Khare's GitHub activity radar: profile year commits, issues, pull requests, and reviews, plus total owned repositories"
     width="100%"
   >
@@ -49,7 +49,7 @@
 
 <p align="center">
   <img
-    src="./img/contribution-streak.svg?rev=6b28ed30341c"
+    src="./img/contribution-streak.svg?rev=8e98eabd542b"
     alt="Minecraft Overworld contribution history: all-time contributions, current streak, and longest streak"
     width="100%"
   >

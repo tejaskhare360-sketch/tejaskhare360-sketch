@@ -77,7 +77,7 @@
 
 <!-- LATEST-QUEST:START -->
 <p align="center">
-  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/latest-quest.svg?rev=286d689ad148" alt="Latest quest, most recently pushed public repository: PlantX; Kotlin; 1 stars; 0 forks; 0 open issues." width="100%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="./img/latest-quest.svg?rev=956478a86f22" alt="Latest quest, most recently pushed public repository: E-Waste-Sorting-System; Python; 1 stars; 0 forks; 0 open issues." width="100%"></a>
 </p>
 <!-- LATEST-QUEST:END -->
 
@@ -99,9 +99,9 @@
 <p align="center">
   <a href="https://github.com/tejaskhare360-sketch/opportunity-radar"><img src="./img/projects/opportunity-radar.svg?rev=c430a2743767" alt="Minecraft Overworld project card for opportunity-radar: Python; 2 stars; 0 forks; 0 open issues." width="48%"></a>
   &nbsp;
-  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/projects/plantx.svg?rev=1a827324946c" alt="Minecraft Overworld project card for PlantX: Kotlin; 1 stars; 0 forks; 0 open issues." width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="./img/projects/e-waste-sorting-system.svg?rev=8a3e476d1d4d" alt="Minecraft Overworld project card for E-Waste-Sorting-System: Python; 1 stars; 0 forks; 0 open issues." width="48%"></a>
   <br><br>
-  <a href="https://github.com/tejaskhare360-sketch/E-Waste-Sorting-System"><img src="./img/projects/e-waste-sorting-system.svg?rev=2a1adbd34ff1" alt="Minecraft Overworld project card for E-Waste-Sorting-System: Python; 1 stars; 0 forks; 0 open issues." width="48%"></a>
+  <a href="https://github.com/tejaskhare360-sketch/PlantX"><img src="./img/projects/plantx.svg?rev=1a827324946c" alt="Minecraft Overworld project card for PlantX: Kotlin; 1 stars; 0 forks; 0 open issues." width="48%"></a>
   &nbsp;
   <a href="https://github.com/tejaskhare360-sketch/E-Waste-Intelligence"><img src="./img/projects/e-waste-intelligence.svg?rev=b1caef8a1740" alt="Minecraft Overworld project card for E-Waste-Intelligence: JavaScript; 1 stars; 0 forks; 0 open issues." width="48%"></a>
 </p>

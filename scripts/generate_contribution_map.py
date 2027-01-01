@@ -130,8 +130,12 @@ def fetch_history(years: list[int], today: date) -> tuple[list[dict], int]:
     # at year boundaries. History is used for the lifetime total and streaks.
     ranges = []
     for year in sorted(set(years)):
-        if not 2008 <= year <= today.year:
+        if not 2008 <= year <= today.year + 1:
             raise RuntimeError(f"Unexpected contribution year: {year}")
+        # GitHub's profile timezone can enter January before the UTC runner.
+        # Wait for the profile day to advance if it has no contributions yet.
+        if year > today.year:
+            continue
         for start, end in ((date(year, 1, 1), date(year, 6, 30)),
                            (date(year, 7, 1), date(year, 12, 31))):
             end = min(end, today)
@@ -175,6 +179,10 @@ def fetch_contributions(today: date) -> tuple:
     by_date = calendar_days(calendar)
     if not by_date:
         raise RuntimeError("GitHub returned an empty contribution calendar")
+    # GitHub can already show tomorrow's profile date while the runner is
+    # still on the previous UTC day (especially at New Year).
+    today = max([today, *(day for day, count in by_date.items()
+                          if count > 0 and today < day <= today + timedelta(days=1))])
     profile_start = datetime.fromisoformat(collection["startedAt"].replace("Z", "+00:00"))
     first_day = min(by_date)
     first_midnight = datetime.combine(first_day, datetime.min.time(), timezone.utc)
@@ -226,7 +234,7 @@ def fetch_contributions(today: date) -> tuple:
         raise RuntimeError("GitHub profile calendar days do not match its contribution total")
     history_rows, lifetime_total = fetch_history(collection["contributionYears"], today)
     first_contribution = history_rows[0]["date"] if history_rows else None
-    return rows, start, end, profile_start.date(), total, metrics, history_rows, lifetime_total, first_contribution
+    return rows, start, end, profile_start.date(), today, total, metrics, history_rows, lifetime_total, first_contribution
 
 
 def noise(x: int, y: int, seed: int = 0) -> int:
@@ -895,7 +903,7 @@ def update_readme_cache_keys(map_svg: str, radar_svg: str, streak_svg: str) -> t
 
 def main() -> int:
     today = datetime.now(timezone.utc).date()
-    rows, start, end, profile_start, total, metrics, history, lifetime_total, first_date = fetch_contributions(today)
+    rows, start, end, profile_start, today, total, metrics, history, lifetime_total, first_date = fetch_contributions(today)
     svg = render_svg(rows, start, end, profile_start, today, total)
     radar_svg = render_radar_svg(metrics, profile_start, today, total)
     streak_svg = render_streak_svg(history, first_date, today, lifetime_total)
